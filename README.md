@@ -5,10 +5,11 @@ This plugin connects Claude Code to [Abstraction](https://abstraction.dev) and t
 - **Abstraction MCP server.** Ask Astrid about your codebase, run AQL, manage checks and read pull request reviews. You sign in with your Abstraction account in the browser the first time a tool is used.
 - **`abstraction-aql` skill.** Write and debug AQL, Abstraction's query language for code structure: select code by name, follow call graphs and data flow, and assert architectural rules.
 - **`abstraction-checks` skill.** Turn an architectural rule into a check that runs on every pull request, validate it against your main branch, and commit it as an `.abstraction/checks/<topic>.abstrcheck.yaml` file.
-- **`abstraction-onboarding` skill.** Your first session with Abstraction on a repository. It finds the rules your team already wrote down, in agent instructions, decision records, lint config, guard scripts, tests and code comments, shows where each one is enforced today and where it can be missed, and turns the ones that call-graph analysis enforces better into a first set of checks.
-- **`intent-miner` agent.** Does the reading for onboarding: sweeps the repository for those rules and returns them as a table, without filling your session with files.
-- **`quality-scout` agent.** Measures duplication and doc-comment coverage, and proposes checks only where your code shows you already hold the line.
+- **`abstraction-onboarding` skill.** Your first session with Abstraction on a repository. It finds the checks that pay off where Abstraction is strongest: your wrappers around SDKs, your business invariants, your security mechanisms, and the written rules your current tooling can miss. It proves each against your code and proposes them as a first check file.
+- **`domain-mapper` agent.** Finds your business core and proposes checks that keep its invariants' structure: who may change each piece of state, the guard every change passes, the order of check and write, and how well it is tested.
 - **`security-mapper` agent.** Maps your entry points and the security mechanisms that protect them, using the OWASP Top 10 as a checklist, and proposes checks that every path goes through them.
+- **`intent-miner` agent.** Takes the rules in your instructions and docs and finds how each one is enforced today, and how that can miss.
+- **`quality-scout` agent.** Measures duplication and doc-comment coverage, and proposes checks only where your code shows you already hold the line.
 
 ## Install
 

@@ -1,196 +1,131 @@
-# Where a codebase states its intent
+# Written rules and how they are enforced
 
-Teams write down the rules they care about in a handful of predictable places.
-This catalogue lists them, what each one usually yields, and how to tell a rule
-that a check can enforce from one it can't. Sweep every family. A source that
-yields nothing is still worth a line in the report ("no decision records").
+The written-rules lens has two halves. You build the rule list from the
+team's instructions and docs, where nearly every rule is stated. Then the
+`intent-miner` subagent, or you, finds how each rule is enforced today and how
+that enforcement can miss, which is where the most striking findings come
+from. Search tracked files only, and skip vendored, generated and dependency
+directories.
 
-Search tracked files only (ripgrep and `git ls-files` skip ignored files), and
-skip vendored, generated and dependency directories.
+## The rule list
 
-## 1. Agent instructions
+### Agent instructions
 
 Files: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`,
 `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`,
-`.cursor/rules/*.mdc`, `.cursorrules`, `.windsurf/rules/*`, `.windsurfrules`,
-`.clinerules`, `.junie/guidelines.md`. Look at every depth, not only the root,
-and in project skills (`.claude/skills/*/SKILL.md`), which often hold domain
-rules.
+`.cursor/rules/*.mdc`, `.cursorrules`, `.windsurf/rules/*`, `.clinerules`, at
+every depth, and project skills (`.claude/skills/*/SKILL.md`), which often hold
+domain rules.
 
-- These are the densest source. Look for "never", "always", "only", "must",
-  "goes through", "is the only", "don't … directly".
+- Look for "never", "always", "only", "must", "goes through", "is the only",
+  "don't … directly".
 - **Scope comes from location.** A rule in `billing/AGENTS.md`, or in a Cursor
-  rule or Copilot instruction whose `globs` or `applyTo` covers one directory,
-  is about that directory. That often makes it a local check
-  (`abstraction-checks` → *Committing the check file*).
-- Agent instructions are the newest and most likely to be up to date. Where
-  they contradict an older doc, trust them and note the contradiction.
-- Skip personal files (`CLAUDE.local.md`) and anything that is only about how
-  the agent should behave (tone, commit messages).
+  or Copilot rule whose `globs` or `applyTo` covers one directory, is about
+  that directory. That often makes it a local check.
+- Agent instructions are usually the newest source. Where they contradict an
+  older doc, note both.
+- Skip personal files (`CLAUDE.local.md`) and rules about how the agent should
+  behave (tone, commit messages).
 
-## 2. Decision records and architecture docs
+### Architecture docs and decision records
 
-Files: `docs/adr/`, `doc/adr/`, `docs/decisions/`, `docs/architecture/`,
-`adr/`, `rfcs/`, `ARCHITECTURE.md`, `DECISIONS.md`, `docs/architecture.md`,
-design docs, and the "Architecture" section of a README or `CONTRIBUTING.md`.
+Files: `ARCHITECTURE.md`, `docs/architecture*`, `docs/adr/`, `doc/adr/`,
+`docs/decisions/`, `rfcs/`, `DECISIONS.md`, and the architecture section of a
+README or `CONTRIBUTING.md`.
 
-- Read accepted records only. Skip ones marked superseded, rejected or
-  deprecated, and follow "superseded by" links to the current one.
-- A decision log that was moved out of the repository often survives in git
-  history: the stub usually names the commit (`git show <sha>:DECISIONS.md`).
+- Read accepted records only, and follow "superseded by" links.
 - The rule is in *Decision*; the reason, which goes in the check's comment, is
   in *Context* and *Consequences*.
-- Decision records describe structure: layers, ownership, "all X goes through
-  Y", "A must not know about B". Most of them have an AQL shape.
-- An old record may describe code that has since moved. Check that its names
-  still exist before using them as operands.
+- A decision log moved out of the repository often survives in git history;
+  the stub usually names the commit (`git show <sha>:DECISIONS.md`).
+- Check that an old record's names still exist before using them.
 
-## 3. Architecture-enforcement config
+## How each rule is enforced today
 
-These tools are rules already written as code. Read their rules, and work out
-what each tool can't see.
+### Guard scripts, CI steps and hooks
 
-| Ecosystem | Tool and where its rules live |
-|---|---|
-| JS/TS | ESLint `no-restricted-imports`, `import/no-restricted-paths` (zones), `eslint-plugin-boundaries`, Nx `@nx/enforce-module-boundaries` (tags in `project.json`), `dependency-cruiser` (`forbidden` in `.dependency-cruiser.*`) |
-| Python | `import-linter` (`.importlinter`, `[tool.importlinter]`: layers, forbidden, independence contracts), Tach (`tach.toml`), `pytestarch` |
-| Go | `depguard` and `gomodguard` in `.golangci.yml`, `go-arch-lint` (`.go-arch-lint.yml`); `internal/` directories, which the compiler enforces |
-| JVM | ArchUnit tests (`ArchRule`, `noClasses().that()…`), Spring Modulith (`ApplicationModules.of(…).verify()`), jMolecules, Konsist |
-| .NET | NetArchTest, ArchUnitNET |
-| Any | Semgrep rules (`.semgrep.yml`, `.semgrep/`), Danger (`dangerfile.*`), `cargo-deny` bans |
+Files: `scripts/check*`, `scripts/lint*`, `tools/`; Makefile, Taskfile or
+`package.json` targets named check, lint, guard or verify; workflow steps that
+run `grep`, `rg` or a script; `.pre-commit-config.yaml`, husky and lefthook.
 
-What these tools usually miss, which is where a check adds something:
-
-- **Imports, not calls.** They see that A imports B, not that A reaches B
-  through a wrapper, a re-export or a third module. A rule about who may
-  *call* something ("only the adapter talks to Stripe") is a call-graph rule.
-- **Some import forms.** Dynamic `import()`, `require`, re-exports and
-  relative paths often fall outside the configured patterns.
-- **Scope.** Many rules list the directories they apply to, and code outside
-  those directories goes unchecked.
-
-When a tool enforces a rule soundly, record it as handled and leave it there.
-
-## 4. Guard scripts, CI steps and hooks
-
-Files: `scripts/check*`, `scripts/lint*`, `tools/`, Makefile, Taskfile or
-`package.json` targets named check, lint, guard or verify; steps in
-`.github/workflows/*`, `.gitlab-ci.yml` and similar that run `grep`, `rg` or a
-script; `.pre-commit-config.yaml`, husky and lefthook hooks.
-
-- **List rule registers first.** Some teams keep a directory with one file
-  per rule (a `checks/` folder, a directory of "one definition" rules). Its
-  file list is the team's own index of rules, so read it before anything else.
-- **Read the header comment of each script.** It usually gives the rule, the
-  incident that led to it and the allow-list, which become your operands. A
-  long guard script often lists all its checks in its header; the body below
-  mostly repeats it.
-- A guard that matches text (grep, regex over source) has the gaps listed
-  under family 3, and usually some others: a hard-coded directory list, or a
-  single quoting style.
-- **Record each guard's baseline.** How much a guard enforces depends on it:
+- **List rule registers first.** A directory with one file per rule is the
+  team's own index of rules.
+- **Read the header comment, not the body.** It usually gives the rule, the
+  incident behind it and the allow-list, which become your operands. A long
+  script often lists all its checks in its header.
+- **Name the gap.** Text matching misses directories it doesn't scan, import
+  forms it doesn't match (dynamic `import()`, `require`, re-exports, relative
+  paths), and calls through wrappers.
+- **Record each guard's baseline**, because it decides how much the guard
+  enforces:
   - *none*: the count is 0 and any match fails;
   - *count ratchet*: the total may not rise, so fixing one old site lets one
     new one in;
   - *file set*: no new file may break the rule, but listed files may add more;
   - *edge ratchet*: each (file, target) pair is tracked;
   - *frozen*: old files are exempt and new ones are checked.
+- **Collapse families.** A directory of 150 generated rules is one ledger row.
 
-  Put the kind and its current size in the Gap column ("count ratchet, 390
-  sites").
-- **Collapse families.** A directory of 150 generated "one definition" rules
-  is one ledger row: what the family enforces, how, and whether any member
-  has a call-graph shape.
+### Lint and architecture tools
 
-## 5. Tests
+| Ecosystem | Where the rules live |
+|---|---|
+| JS/TS | ESLint `no-restricted-imports`, `import/no-restricted-paths`, `eslint-plugin-boundaries`, Nx `@nx/enforce-module-boundaries`, `dependency-cruiser` |
+| Python | `import-linter` contracts, Tach (`tach.toml`) |
+| Go | `depguard` and `gomodguard` in `.golangci.yml`, `go-arch-lint` |
+| JVM and .NET | ArchUnit, Spring Modulith, Konsist, NetArchTest |
+| Any | Semgrep rules, Danger |
 
-Tests show what properties a team cares about, but most of them check
-behaviour at runtime, which a static check can't. Look for these three kinds:
+These check imports, not calls, and only the import forms and directories
+they're configured for. Check also how CI runs them: a lint step with
+`--quiet` hides every warning-level rule. When a tool enforces a rule soundly,
+record it as handled.
 
-- **Hand-written architecture tests.** Tests that read source files
-  (`readFileSync` on source paths, `glob` over `src/`), parse an AST
-  (`ts-morph`, Python `ast`, `go/parser`) or walk an import graph. Each one is
-  a structural rule its team wrote by hand, and often an AQL check with fewer
-  gaps. Many read source only to check text (copy, layout, CSS classes); those
-  stay as tests.
-- **Shared mocks and fakes.** If nearly every test of one layer mocks the same
-  module (every API route test mocks the database client factory), that module
-  is the gateway. "Only the gateway touches the database" is usually unwritten,
-  but the team relies on it.
-- **Titles stating a security or data rule.** "never logs a token", "only
-  reads rows of this company", "rejects an unsigned webhook". These point to
-  tag-based checks (secrets reaching loggers, personal data reaching HTTP
-  clients) or obligations (handler calls the verifier). Titles about
-  calculations or UI states are runtime behaviour; skip them.
+### Runtime enforcement
 
-Don't read every test. Search titles and helpers, then open the ones that match.
+Triggers, row-level security, constraints and middleware hold a rule while the
+code runs. Record them as enforced at runtime, and pass the business ones to
+the business lens, which turns them into their guard and home.
 
-## 6. Contract comments in code
+## Two more searches
 
-Module headers and doc comments that state a rule about the code around them:
-"must never import", "only … may call", "is the only writer of", "call
-through X", "do not call directly", "server-only", "must hold the lock",
-`@internal`, `@deprecated`.
+- **Contract comments.** Module headers and doc comments that state a rule:
+  "must never import", "only … may call", "is the only writer of", "call
+  through X", "server-only", `@deprecated`. Search comment lines only (lines
+  starting `//`, `#`, `*`, `"""`). Few rules come from here, but they are
+  precise, and they are often the ones nothing enforces.
+- **Shared test setup.** If every test of a layer mocks the same module, that
+  module is a gateway nobody wrote down. One look at the shared setup and
+  helpers is enough; don't read the test suite.
 
-- These are the most precise rules in the codebase, because they name the
-  module they govern. Search comment lines only (lines starting `//`, `#`,
-  `*`, `"""`), since prompt strings and user-facing text use the same words.
-- `@deprecated` gives a ready-made rule: the deprecated function gets no new
-  callers (an allow-list of today's callers).
-- Framework markers state rules too: Next.js `import 'server-only'` and
-  `'use client'`, Python `_private` modules and `__all__`, Go `internal/`.
-
-## 7. Ownership and structure
-
-Files: `CODEOWNERS`, workspace manifests (`package.json` workspaces,
-`pnpm-workspace.yaml`, `go.work`, Cargo workspaces, Gradle or Maven modules),
-`.github/pull_request_template.md`.
-
-- Package boundaries and owners suggest layering rules even when nobody wrote
-  them down. Propose these only when the code already follows them; a rule
-  that fails across the board is a new design, not onboarding.
-- A pull request template's checklist names what reviewers look for on every
-  change ("migrations are backwards compatible", "no new dependency").
-
-## 8. Runtime enforcement
-
-Files: migrations with triggers, row-level security policies, `CHECK`
-constraints, middleware, permission decorators.
-
-These enforce a rule while the code runs, and a check can't replace them.
-Record them as enforced at runtime. They also tell you which code path
-matters: if a trigger protects a table, "only the engine calls the procedure
-that writes it" is a check that keeps new code from finding the trigger in
-production.
-
-## From source to ledger row
-
-For each rule, record:
+## The ledger row
 
 | Field | Content |
 |---|---|
 | Rule | The team's own words, quoted, shortened only with `…` |
 | Source | `file:line` |
 | Scope | The repository, or the directory or package it is about |
+| Lens | Seams, business, security, written rule or quality |
 | Shape | One of the shapes below |
 | Enforced today by | The tool, script, test or trigger, or nothing |
-| Gap | How the current enforcement can miss, specifically, or none |
+| Gap | How the current enforcement can miss, with its baseline kind and size |
 | Stakes | Why breaking it hurts, in the team's words when they gave one |
 
-Shapes:
+When two sources state the same rule, keep one row and list both sources.
+When sources contradict each other, record both and flag it for the user.
+
+## Shapes
 
 | Shape | The rule says | Example |
 |---|---|---|
 | layering | Code in A never imports or calls code in B | "core never imports from extensions" |
 | gateway | Only X may call, import or write Y | "only the adapter talks to Stripe"; "one module writes this table" |
 | obligation | Every X calls Y, or every X is wrapped by Y | "every route goes through the auth wrapper" |
-| text | A literal, a name, a format or a style appears or doesn't | "no em dashes"; "money rounds with `roundOre`, never `Math.round(x * 100) / 100`" |
+| ordering | Y happens before or never after X | "no write after the transaction commits" |
+| tag flow | Data of a kind never reaches a sink | "tokens never reach a logger" |
+| text | A literal, a name, a format or a style appears or doesn't | "no em dashes"; "never `Math.round(x * 100) / 100`" |
 | runtime | A property of data or behaviour while the code runs | "every entry balances"; "locked periods reject writes" |
 | judgement | Needs a reader's judgement | "keep the diff to the request" |
 
-A text rule whose purpose is a gateway ("never hand-roll the rounding, call
-`roundOre`") is a gateway: record the purpose, and the text form as the
-enforcement.
-
-When two sources state the same rule, keep one row and list both sources.
-When sources contradict each other, record both and flag it for the user.
+A text or runtime rule whose purpose is structural ("never hand-roll the
+rounding, call `roundCents`") gets a second row for its structural part.
