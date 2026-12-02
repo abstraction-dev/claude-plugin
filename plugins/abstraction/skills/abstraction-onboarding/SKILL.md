@@ -74,10 +74,9 @@ how it lands. Don't skip *Proving it can fail* during onboarding. A first
 check that passes because its operand matched nothing makes the team stop
 trusting every later check.
 
-Gather the questions across all the picks before you ask: the requirements
-to confirm first, then how each rule lands. Ask them in rounds of at most
-four, most important first, as `abstraction-checks` → *How to ask*
-describes.
+Gather the questions across all the picks before you ask, rather than
+stopping for each check: the requirements to confirm first, then how each
+rule lands. Ask them as `abstraction-checks` → *How to ask* describes.
 
 ## 5. Deliver
 

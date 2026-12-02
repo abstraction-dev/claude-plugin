@@ -136,8 +136,8 @@ hasn't seen what you read, so give them the context before the question.
 4. **Show the result.** If your question tool can show a preview beside each
    option, put the concrete outcome there: the check's diagram and query, the
    allow-list, or the code change.
-5. **Ask few questions, most important first.** At most four at a time. Leave
-   out the ones with an obvious answer, and say what you assumed instead.
+5. **Ask few questions, most important first.** Leave out the ones with an
+   obvious answer, and say what you assumed instead.
 
 ## Validating against main
 
