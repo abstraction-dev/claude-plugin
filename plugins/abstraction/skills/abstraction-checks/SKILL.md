@@ -26,6 +26,10 @@ The job has three parts, and each one matters:
 language, running queries with `run_check`, reading results, and worked queries
 for the common rule shapes. This skill covers turning a query into a contract.
 
+A candidate from the `abstraction-audit` skill is a good starting point: its
+rule and sources give you the requirement, its *To confirm* field lists what
+to ask, and its probe is your first query.
+
 ## Tools
 
 On the `abstraction` MCP server. Each takes a `workspace`: the `Slug` field
@@ -40,33 +44,33 @@ from `list_workspaces` (a UUID), found by the workspace's `Name`.
 
 ## Workflow
 
-1. **State the rule as a set relation.** Most rules are one of: *these must be
-   empty*, *these must be a subset of those*, *nothing in scope X may call Y*,
-   *everything in scope X must call Y*. Name the sets in plain words first. If
-   it isn't one, see [Choosing the tool](#choosing-the-tool).
+1. **State the requirement.** One plain sentence in the team's words that
+   names the sets it relates: "Only `lib/posting` calls the engine's posting
+   functions". Most rules are one of: *these must be empty*, *these must be a
+   subset of those*, *nothing in scope X may call Y*, *everything in scope X
+   must call Y*. If it isn't one, see [Choosing the tool](#choosing-the-tool).
 2. **Look for an existing rule.** Read any `.abstraction/checks/` files in the
    repository, and grep `list_checks` for the area's names even when there are
    none — workspace checks live there, not in the repository. Its output usually
    lands in a file. Extend a check that already covers the rule.
-   Take the rule as the user stated it. If the literal reading fails on main
-   because of a deliberate design — "in the same function", but the code
-   delegates one call down — don't quietly switch to another reading: show both
-   and their verdicts, recommend one, and let the user choose.
-3. **Pin down each set** — exact package, module, file and function names
+3. **Confirm the requirement when it's unclear**
+   ([below](#confirming-the-requirement)).
+4. **Pin down each set** — exact package, module, file and function names
    (`abstraction-aql` → *Selecting code by name*). Use `ask` when you don't know
    them, and read the code that wires the area (a router, a registry) so the set
    is complete: a pattern's operands are examples, not an inventory. Prove each
    operand is non-empty with `assertNotEmpty` — a filter that matches nothing is
    the most common way a check silently proves nothing.
-4. **Write the query and run it** with `run_check` (`abstraction-aql` →
+5. **Write the query and run it** with `run_check` (`abstraction-aql` →
    *Running a query*, *Choosing the assertion*).
-5. **Understand every finding on main** ([below](#validating-against-main)),
-   iterating at most about five rounds. Aim for a check that passes; when it
-   won't, warn the user before opening the pull request.
-6. **Prove it can fail** ([below](#proving-it-can-fail)).
-7. **Write the check file** ([below](#committing-the-check-file)) with the exact
+6. **Understand every finding on main** ([below](#validating-against-main)),
+   iterating at most about five rounds.
+7. **Prove it can fail** ([below](#proving-it-can-fail)).
+8. **Decide how it lands** when it doesn't pass
+   ([below](#deciding-how-it-lands)).
+9. **Write the check file** ([below](#committing-the-check-file)) with the exact
    query you last ran, and add it to the pull request.
-8. **Report** ([below](#reporting-back)).
+10. **Report** ([below](#reporting-back)).
 
 ## Choosing the tool
 
@@ -85,6 +89,56 @@ that proves nothing, or floods reviews with false positives, is worse than
 none. A rule can also split: AQL for the part it sees (component use, calls)
 plus a linter rule for the rest (type and constant imports); recommend both.
 
+## Confirming the requirement
+
+Take the rule as the user or the team stated it, and use the confirmed
+wording as the step's `comment`. Ask the user before building on it when:
+
+- **Sources disagree.** A doc says one module and the newest guard script
+  says another.
+- **The rule is inferred** from a seam, shared mocks or package boundaries,
+  and nobody wrote it down.
+- **The scope is unclear**, such as which directories count as "core".
+- **The wording and the code differ on purpose.** "Every posting path
+  validates the balance", but committing an already validated draft doesn't;
+  "in the same function", but the code delegates one call down. Don't
+  quietly switch to another reading: show both and their verdicts, recommend
+  one, and let the user choose.
+- **Exceptions exist that nobody listed.**
+
+Don't ask about rules that are clear and uncontested.
+
+### How to ask
+
+You ask at two points: here, and when deciding how a rule lands. The user
+hasn't seen what you read, so give them the context before the question.
+
+1. **Write a short pre-read in the chat first**, one block per decision:
+   - the requirement in one plain sentence, and where it comes from (a quote
+     and its `file:line`);
+   - what the code does today, with numbers and two or three concrete
+     examples;
+   - each option and what it changes: what goes into the check file, what
+     fails on pull requests, and what someone has to do later;
+   - your recommendation and why.
+
+   Put long lists, such as every violation or every public entry point, in a
+   temporary file outside the repository and give its full path, rather than
+   pasting them.
+2. **Make each question stand on its own.** A question dialog can hide the
+   text written before it. Name the rule, the scope and the numbers in the
+   question itself. Not "Accept the 35 as is?", but "35 API routes skip the
+   auth wrapper and look public on purpose (health check, a calendar feed
+   authenticated by a token in its URL, signed webhooks). Allow-list them by
+   name in the check?" Give the question a header that says what it decides.
+3. **Say each option's consequence** in a few words: what the check will
+   allow, fail on or leave to later.
+4. **Show the result.** If your question tool can show a preview beside each
+   option, put the concrete outcome there: the check's diagram and query, the
+   allow-list, or the code change.
+5. **Ask few questions, most important first.** At most four at a time. Leave
+   out the ones with an obvious answer, and say what you assumed instead.
+
 ## Validating against main
 
 `run_check` evaluates against the workspace's analysis of the **main branch**,
@@ -92,9 +146,19 @@ not your working tree. That is exactly the question to answer before
 committing: *what will this rule say about the code as it is?* For what each
 verdict means, see `abstraction-aql` → *Reading results*.
 
-**Classify every finding.** Each one is:
+**Copy the operands from what the team wrote**: a guard script's allow-list,
+a CI step's exemptions, the paths in the docs. Then show where Abstraction's
+set goes beyond theirs.
 
-- **a real violation** — the rule is doing its job. Fixing it in the same pull
+**Measure coverage before you trust a pass.** A step's `checked` count is how
+many roots it examined. Compare it with a count of your own, such as a grep
+for the route files or handlers the rule is about. A step that examined 7
+roots in a codebase with 1,300 route files has said nothing about the rest.
+
+**Classify every finding**, after opening its file. Each one is:
+
+- **a real violation** — the rule is doing its job. When the team's own
+  tooling should have caught it, say why it didn't. Fixing it in the same pull
   request is welcome but not required;
 - **a legitimate exception** — exempt it *explicitly and narrowly* in the query
   (a named file, module or function) with a comment saying why. Dev-time tools
@@ -112,14 +176,8 @@ And say plainly when a passing rule is weak: non-empty operands and a pass don't
 make a rule strong if it can hardly fail by construction (no logger takes a
 `password` parameter, because loggers take `msg, args...`).
 
-**Prefer committing a check that passes**, but a check may land with known
-violations. What matters is that nobody is surprised: once the file lands, the
-step reports on every pull request it runs on — this one included — until the
-violations are gone. So when any step will not pass on the pull request, at
-`fail` *or* `warning` severity, **warn the user before opening it**: name the
-step, its severity and its current findings, and offer the choices — fix them
-here, exempt them, lower the severity (`warning` keeps them visible without
-failing the review, `info` only records them), or land it as is.
+**Prefer committing a check that passes.** When it won't, decide with the
+user [how it lands](#deciding-how-it-lands).
 
 **When the pull request itself adds the code the rule talks about**, main
 doesn't have it yet: an operand that is empty on main is expected. Validate the
@@ -149,6 +207,29 @@ A deliberate failure that passes means its filter matched nothing; fix the
 filter. If nothing anywhere calls the forbidden function, the rule can't be
 shown to fail — report it as unproven.
 
+## Deciding how it lands
+
+A rule that passes on main lands at `fail`. Most rules don't pass yet: the
+code follows them in most places but not all. Show the user the violations
+and recommend one of these, asking as [How to ask](#how-to-ask) describes:
+
+| Option | When | How |
+|---|---|---|
+| **Fix first** | A few violations, each a small, mechanical change: swap a call for the sanctioned one, move an import | Propose the exact change for each one. With the user's OK, make it in a small pull request of its own, or in the check's pull request if the repository's rules allow that. The check then lands at `fail`. |
+| **Ratchet** | Many violations, or fixes that need design work | List today's violations by name as exemptions in the query, each with a `//` comment, and say the list may only shrink. The check fails on any new violation. This is stricter than a count baseline, because a new violation can't take the place of a fixed one. |
+| **Report only** | The rule itself is still being discussed | `warning` severity reports without failing pull requests; `info` only records. |
+
+Mixing them is often right: fix the easy ones and put the rest in a ratchet.
+Call out separately any violation that looks like a real bug rather than a
+style slip; it may deserve a fix whatever happens to the check. Don't change
+code without the user's OK.
+
+Whatever lands, nobody should be surprised: once the file lands, each step
+reports on every pull request it runs on — the one that adds it included —
+until its violations are gone. So when any step will not pass on the pull
+request, at `fail` *or* `warning` severity, **warn the user before opening
+it**: name the step, its severity and its current findings.
+
 ## Committing the check file
 
 A check file is discovered by the review pipeline on every pull request. It
@@ -176,6 +257,8 @@ package's own gate is the right one.
 # .abstraction/checks/billing.abstrcheck.yaml (repository root: a violation can come from any package)
 version: 1
 checks:
+  # any file --X--> Stripe SDK
+  # any file -----> billing/internal/stripe/** -----> Stripe SDK
   - name: stripe-sdk-only-from-billing
     steps:
       - aql:
@@ -194,6 +277,27 @@ run; the `//` comment above the assertion is shown with a failure. Keep both
 short. Write the `//` comment into the query before your final `run_check`, so
 the file holds exactly what you ran. Both are part of the rule's text, so a
 repository's "no comments" convention doesn't apply to them.
+
+**Draw each check.** Directly above each check, add a YAML comment with a
+small diagram of what it enforces: the sets by name or path, the edge the rule
+forbids (`--X-->`) or requires (`-->`), and any exemptions. Keep it to plain
+ASCII, at most about 8 lines of 72 columns, and put the same diagram in the
+pull request description, in a code block.
+
+```yaml
+checks:
+  # every caller of the ledger writer
+  #   --> validateBalance                 (on every path)
+  - name: postings-validate-balance
+    ...
+  # after commitTransaction --X--> any further database write
+  - name: related-writes-commit-together
+    ...
+```
+
+**Follow the repository's own rules** in the check file, any fix and the pull
+request: commit format, punctuation, language, and any policy on disclosing
+AI assistance.
 
 How the pipeline treats the file:
 
@@ -236,7 +340,7 @@ Step names must be unique within a check and can't start with `#`.
 | `filter_paths`, `filter_file_types`, … | `filters: {paths, file_types, …}` |
 
 Commit the file with the rest of the change. If a step still reports findings,
-the warning above comes first. Once the pull request's review completes,
+the warning in [Deciding how it lands](#deciding-how-it-lands) comes first. Once the pull request's review completes,
 confirm each check reported: `get_pr_review` with the PR URL lists every check's
 verdict and summary, file checks under `<package>: <name>`. A check missing
 from that list means the file did not parse.
@@ -277,8 +381,12 @@ call `create_check` with the definition you validated with `run_check`:
 
 Use an `agent` step when the rule needs reading and judgement rather than set
 relations — naming quality, whether an error message is helpful, whether a
-change matches a design. It costs an LLM run on every pull request it applies
-to, so gate it with `filters`.
+change matches a design. Prefer AQL whenever it can express the rule: an
+agent step costs a model run on every pull request it applies to, and its
+verdict can vary between runs. Propose one only when the rule matters a lot
+(security, law, money) and `filters` keep it to a small scope: an entity tag,
+a function role or a narrow path. Use a smaller model at low effort unless
+the rule needs more, and tell the user what it costs.
 
 ```yaml
       - agent:
@@ -309,6 +417,8 @@ the tooling can't honour it.
 
 Otherwise, tell the user, briefly: the check file's path and each check's rule in one
 sentence; the verdict on main and each current finding (file and function); any
-exemptions in the query and why; and anything that needs their decision. If any
-step will not pass on the pull request, lead with that: which step, its
-severity, and what it will report.
+exemptions in the query and why; how each check lands, and any quick fixes;
+and anything that needs their decision. If any step will not pass on the pull
+request, lead with that: which step, its severity, and what it will report.
+The diagrams belong in the file and the pull request description, not in the
+report.

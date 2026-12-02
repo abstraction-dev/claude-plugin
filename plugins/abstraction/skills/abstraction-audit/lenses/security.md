@@ -28,7 +28,7 @@ unsaved checks, and load `abstraction-aql` before writing one.
 
 ## 2. Find the mechanisms
 
-For each category, look for the team's own mechanism. Use the rule ledger,
+For each category, look for the team's own mechanism. Use the rule list,
 the docs, `ask`, the roles (`AuthCheck`, `Sanitizer`, `CryptoOperation`,
 `HTTPClient`, `DatabaseWriter`, `Logger`) and the entity tags.
 
@@ -57,15 +57,19 @@ selects by role can pass over 7 entry points in a codebase with 1,300 and say
 nothing about the rest. Compare its `checked` count with your map before
 relying on it. Don't report on the built-ins themselves.
 
-## 4. Propose
+## 4. Return candidates
 
-For each mechanism worth a check:
+Return each mechanism worth a check as a candidate
+([candidate.md](../candidate.md)), with:
 
 - the OWASP category and the rule in one sentence, in the team's words when
   they wrote one;
 - the mechanism, and how many entry points the check covers out of how many
   there are;
 - the query exactly as you ran it, its verdict and its findings.
+
+Before them, the entry points by kind, counted by role and by grep, and one
+row per OWASP category with the mechanism found, or none.
 
 **Entry points that skip the mechanism are not vulnerabilities until a person
 has looked.** Many are public on purpose: a health check, a feed

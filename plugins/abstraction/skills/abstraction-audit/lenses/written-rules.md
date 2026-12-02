@@ -64,7 +64,7 @@ run `grep`, `rg` or a script; `.pre-commit-config.yaml`, husky and lefthook.
   - *file set*: no new file may break the rule, but listed files may add more;
   - *edge ratchet*: each (file, target) pair is tracked;
   - *frozen*: old files are exempt and new ones are checked.
-- **Collapse families.** A directory of 150 generated rules is one ledger row.
+- **Collapse families.** A directory of 150 generated rules is one candidate.
 
 ### Lint and architecture tools
 
@@ -98,34 +98,13 @@ the business lens, which turns them into their guard and home.
   module is a gateway nobody wrote down. One look at the shared setup and
   helpers is enough; don't read the test suite.
 
-## The ledger row
+## What to return
 
-| Field | Content |
-|---|---|
-| Rule | The team's own words, quoted, shortened only with `…` |
-| Source | `file:line` |
-| Scope | The repository, or the directory or package it is about |
-| Lens | Seams, business, security, written rule or quality |
-| Shape | One of the shapes below |
-| Enforced today by | The tool, script, test or trigger, or nothing |
-| Gap | How the current enforcement can miss, with its baseline kind and size |
-| Stakes | Why breaking it hurts, in the team's words when they gave one |
-
-When two sources state the same rule, keep one row and list both sources.
-When sources contradict each other, record both and flag it for the user.
-
-## Shapes
-
-| Shape | The rule says | Example |
-|---|---|---|
-| layering | Code in A never imports or calls code in B | "core never imports from extensions" |
-| gateway | Only X may call, import or write Y | "only the adapter talks to Stripe"; "one module writes this table" |
-| obligation | Every X calls Y, or every X is wrapped by Y | "every route goes through the auth wrapper" |
-| ordering | Y happens before or never after X | "no write after the transaction commits" |
-| tag flow | Data of a kind never reaches a sink | "tokens never reach a logger" |
-| text | A literal, a name, a format or a style appears or doesn't | "no em dashes"; "never `Math.round(x * 100) / 100`" |
-| runtime | A property of data or behaviour while the code runs | "every entry balances"; "locked periods reject writes" |
-| judgement | Needs a reader's judgement | "keep the diff to the request" |
-
-A text or runtime rule whose purpose is structural ("never hand-roll the
-rounding, call `roundCents`") gets a second row for its structural part.
+1. **Candidates** ([candidate.md](../candidate.md)), one per rule.
+   Layering, gateway, obligation and ordering rules first. Give each guard's
+   baseline kind and size under *Gap*.
+2. **Rules found only in comments**, each with its `file:line`.
+3. **Gateways implied by shared test setup**, with the evidence, marked
+   *inferred*.
+4. **Contradictions**: sources that disagree, with both quotes, including
+   docs that claim enforcement the tooling doesn't do.

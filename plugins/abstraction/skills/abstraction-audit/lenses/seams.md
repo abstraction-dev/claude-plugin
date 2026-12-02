@@ -54,11 +54,13 @@ Open the wrapper and two or three strays before proposing anything. A stray
 can be a second wrapper the team keeps on purpose (one client per region, a
 test double in production code).
 
-## 4. Propose
+## 4. Return candidates
 
-For each seam worth a check:
+Return each seam worth a check as a candidate ([candidate.md](../candidate.md)),
+with:
 
-- the rule in one sentence: "only `src/billing/stripe/**` imports `stripe`";
+- the rule in one sentence: "only `src/billing/stripe/**` imports `stripe`",
+  marked *inferred* unless the team wrote it down;
 - the wrapper, and the strays with their files;
 - the query, as you ran it:
   ```typescript

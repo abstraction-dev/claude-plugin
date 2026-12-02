@@ -54,8 +54,9 @@ available in the workspace, say so and skip this part.
      Validate the same query without `filterChanged()` on one area, and say
      that its first real test is a pull request.
    - Never put a threshold below 0.8 in a check: families flood it.
-4. **Existing copies of a business rule** are quick-fix candidates (the skill's
-   step 8): merging two copies into one call is often a small change.
+4. **Existing copies of a business rule** are quick-fix candidates
+   (`abstraction-checks` → *Deciding how it lands*): merging two copies into
+   one call is often a small change. Name both locations.
 
 ## Doc comments
 
@@ -69,7 +70,7 @@ available in the workspace, say so and skip this part.
    `functions(Is.Exported)` also counts lambdas nested in exported functions.
    Spot-check a few rows before trusting a number. Do the same for
    `types(Is.Exported)`.
-2. **Read what the team says about comments** in the ledger. Never propose a
+2. **Read what the team says about comments** in the rule list. Never propose a
    doc check against a stated convention such as "no comments unless needed".
 3. **Propose by coverage:**
 
@@ -86,7 +87,7 @@ available in the workspace, say so and skip this part.
 
 ## What to return
 
-For each proposal: the rule in one sentence, the numbers behind it, the query
-exactly as you ran it, its severity and `runs_on`, and why the team would want
-it. List the areas you measured and the ones where you proposed nothing, with
+Each proposal as a candidate ([candidate.md](../candidate.md)), with the
+numbers behind it, its severity and `runs_on`, and why the team would want
+it. Then the areas you measured and the ones where you proposed nothing, with
 their numbers.

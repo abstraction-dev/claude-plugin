@@ -37,7 +37,7 @@ those only.
 | **Single writer**: one place changes this state | Gateway: only the home calls the writer | `assertSubset(writer.callers().setTestVisibility(TestVisibility.Exclude), home)` |
 | **Guarded change**: every path that changes it passes the guard | Obligation over the change's entry points | `duringCallsTo(postingEntryPoints).assertCalls(validateBalance)` |
 | **Order**: nothing writes after the transaction committed, or between the open and the check | Ordering | `afterCallTo(ownTransaction).exempt(…).assertNeverCalls(writes)` |
-| **One definition**: a rule is computed in one place | No structural copies of the home (see the duplication reference) and callers use it | `assertEmpty(home.structurallySimilar(0.8).setTestVisibility(TestVisibility.Exclude))` |
+| **One definition**: a rule is computed in one place | No structural copies of the home (see the [quality lens](quality.md)) and callers use it | `assertEmpty(home.structurallySimilar(0.8).setTestVisibility(TestVisibility.Exclude))` |
 | **Constants in one place**: rates, account numbers, thresholds | Variables holding the literal live only in the home | `variables().filterValue("^19[0-9]{2}$")` outside the home. Literals written inline in an expression aren't visible; leave those to a linter. |
 | **Tested**: the business core is exercised by tests | Exported functions of the core are called by a test, and changed ones keep that | See below |
 
@@ -77,13 +77,12 @@ module, so it runs only on the pull requests that touch it, and use a smaller
 model at low effort unless the domain needs more. Write its message as a
 reviewer's brief: the docs to judge against, what to flag (a changed rule
 without a cited source, a calculation that no longer matches the docs), and
-what not to flag. Never run it during onboarding; its first real test is a
+what not to flag. Never run it during an audit; its first real test is a
 pull request.
 
 ## What to return
 
-For each proposal: the invariant in the team's words and where it comes from,
-the check's shape and query exactly as you ran it, its verdict and findings,
-the paths that skip the guard and why they might be deliberate, and how it
-should land. Add the test coverage of each core area, and the domain review
-step if one is worth its cost.
+The core areas you chose and why. Then each invariant as a candidate
+([candidate.md](../candidate.md)): the paths that skip the guard go under
+*Exceptions*, with why they might be deliberate. Add the test coverage of
+each core area, and the domain review step if one is worth its cost.
