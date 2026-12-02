@@ -134,8 +134,8 @@ hasn't seen what you read, so give them the context before the question.
 3. **Say each option's consequence** in a few words: what the check will
    allow, fail on or leave to later.
 4. **Show the result.** If your question tool can show a preview beside each
-   option, put the concrete outcome there: the check's diagram and query, the
-   allow-list, or the code change.
+   option, put the concrete outcome there: the check's rule in words and its
+   query, the allow-list, or the code change.
 5. **Ask few questions, most important first.** Leave out the ones with an
    obvious answer, and say what you assumed instead.
 
@@ -257,8 +257,6 @@ package's own gate is the right one.
 # .abstraction/checks/billing.abstrcheck.yaml (repository root: a violation can come from any package)
 version: 1
 checks:
-  # any file --X--> Stripe SDK
-  # any file -----> billing/internal/stripe/** -----> Stripe SDK
   - name: stripe-sdk-only-from-billing
     steps:
       - aql:
@@ -278,22 +276,25 @@ short. Write the `//` comment into the query before your final `run_check`, so
 the file holds exactly what you ran. Both are part of the rule's text, so a
 repository's "no comments" convention doesn't apply to them.
 
-**Draw each check.** Directly above each check, add a YAML comment with a
-small diagram of what it enforces: the sets by name or path, the edge the rule
-forbids (`--X-->`) or requires (`-->`), and any exemptions. Keep it to plain
-ASCII, at most about 8 lines of 72 columns, and put the same diagram in the
-pull request description, in a code block.
+**Say what each check enforces in plain words**, where people will read it:
 
-```yaml
-checks:
-  # every caller of the ledger writer
-  #   --> validateBalance                 (on every path)
-  - name: postings-validate-balance
-    ...
-  # after commitTransaction --X--> any further database write
-  - name: related-writes-commit-together
-    ...
-```
+- **The step's `comment`**: the rule as a sentence someone new to the code
+  understands without the query. Name the sets the way the team does ("the
+  Stripe adapter in `billing/internal/stripe`"), not by glob, and include the
+  main exception. Not `core --X--> src/extensions/**`, but "Core code never
+  imports from `src/extensions`; it reaches extensions only through the
+  generated registry and the loader."
+- **The `//` comment above the assertion**: what a failure means and what to
+  do about it, such as "Go through `billing.Service`, or add the module here if
+  it is a new adapter."
+- **Each exemption or public-list entry**: a `//` comment saying why it is
+  allowed.
+- **The pull request description**: for each check, a few sentences: the
+  rule, where it comes from (a document, an incident, the way the code is
+  built), what it found on main, and how it lands.
+
+Don't add diagrams, arrows or pseudo-syntax in YAML comments. Nothing shows
+them, and they make the reader decode a second notation.
 
 **Follow the repository's own rules** in the check file, any fix and the pull
 request: commit format, punctuation, language, and any policy on disclosing
@@ -420,5 +421,3 @@ sentence; the verdict on main and each current finding (file and function); any
 exemptions in the query and why; how each check lands, and any quick fixes;
 and anything that needs their decision. If any step will not pass on the pull
 request, lead with that: which step, its severity, and what it will report.
-The diagrams belong in the file and the pull request description, not in the
-report.

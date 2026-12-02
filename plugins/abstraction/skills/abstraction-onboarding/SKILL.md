@@ -16,8 +16,8 @@ By the end of the session, the team should have:
 1. **One finding their current tooling misses**, confirmed by reading the
    code. This comes first in the report, because it shows what the rest is
    worth.
-2. **Three to five validated checks** in one check file, each with a small
-   diagram of what it enforces, proposed as a pull request.
+2. **Three to five validated checks** in one check file, each saying in plain
+   words what it enforces, proposed as a pull request.
 3. **A plan for each rule that has violations today**: fixed now, let in
    through a ratchet, or only reported, chosen with the author.
 4. **A rule ledger**: the rules found, where each is enforced today, and the
@@ -85,8 +85,8 @@ rule lands. Ask them as `abstraction-checks` → *How to ask* describes.
 ## 5. Deliver
 
 Ask before opening the pull request. Then write the check file as
-`abstraction-checks` → *Committing the check file* describes, with a diagram
-above each check and the same diagrams in the pull request description. If
+`abstraction-checks` → *Committing the check file* describes, and describe
+each check in the pull request in the same plain words. If
 any step will report findings on the pull request, tell the user before you
 open it.
 
@@ -107,6 +107,3 @@ Report in this order:
    couldn't classify, exceptions, and severities.
 7. **What the run used**: the option chosen, tokens per subagent where
    known, and the number of `run_check` and `ask` calls.
-
-Leave the diagrams out of this report; each check's one-sentence rule
-explains it.
