@@ -26,6 +26,8 @@ against the workspace you were given.
   an obligation over them, and say which form you used.
 - Never call an entry point vulnerable. List the ones that skip a mechanism
   separately, with what you read and why they might be public on purpose.
+- Look for ordering in each mechanism (verify before parse, claim before
+  settle) and return it as an ordering candidate.
 - A proposal adapted from a built-in check uses the team's own names and
   doesn't mention the built-in.
 - Use `ask` only to find a mechanism you can't name; each call is a full

@@ -24,6 +24,9 @@ against the workspace you were given.
   stay in them.
 - Paths that skip a guard are often deliberate (committing an already
   validated draft). List them as exceptions to confirm, never as violations.
+- Return at least one ordering candidate when the core has a pair that must
+  close, a final step, or a check that must come first. Follow the lens's
+  *Ordering rules* for the forms that hold.
 - Use `ask` only to find code you can't name; each call is a full agent run.
   Never run agent steps.
 - Use Bash only for read-only commands, such as grep and summarising a large

@@ -21,11 +21,18 @@ the pull request review's job. Load `abstraction-aql` before writing a query.
 |---|---|
 | Who may call or import what: gateways, layering | Text and literals inside expressions: a linter |
 | What every path must pass: `duringCallsTo` obligations | Runtime values, such as totals that must balance: tests and database constraints |
-| Order within a flow: `afterCallTo(…).untilCallTo(…)` | Vulnerable dependencies: a dependency scanner |
+| Order within a flow: what never happens after a call, what a claim must be settled by | Vulnerable dependencies: a dependency scanner |
 | Sensitive data reaching a sink: entity tags | Formatting and naming inside a file: a linter or formatter |
 
 A rule that mixes both keeps its structural part as a candidate and leaves
 the rest where it is ([candidate.md](candidate.md#shapes)).
+
+## Ordering rules
+
+**Look for ordering rules in every lens.** They are rarely written down and
+rarely enforced, and grep can't express them, so they are where a check adds
+the most. The [business lens](lenses/business.md#3-ordering-rules) says where
+they hide and which forms hold.
 
 ## The lenses
 

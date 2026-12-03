@@ -38,13 +38,17 @@ the docs, `ask`, the roles (`AuthCheck`, `Sanitizer`, `CryptoOperation`,
 | A02 Cryptographic failures | The module that seals secrets, crypto helpers, the secret store | Tables or fields holding tokens are read only through the accessor (gateway). Crypto primitives are called only from the wrapper (gateway). |
 | A03 Injection | The query builder or data layer, the shell-exec wrapper, the HTML sanitizer | Raw SQL, process spawning and raw HTML rendering happen only in their layer (gateway). Deserialized input passes a sanitizer (obligation; the built-in *Entrypoint security* step). |
 | A07 Authentication failures | The login, session and MFA path | Login and session handlers go through it (obligation). `password` and `auth_token` values never reach a logger or an HTTP client (tag rules). |
-| A08 Integrity failures | Webhook signature verification | Every webhook handler calls the verifier (obligation). |
+| A08 Integrity failures | Webhook signature verification | Every webhook handler calls the verifier (obligation). Nothing parses or acts on the body before it (ordering, see below). |
 | A09 Logging failures | The redacting logger | Secret and personal-data tags never reach a logger (the built-in *Secrets & PII* and *No secrets in logs* checks). Logging goes through the team's logger (gateway). |
 | A10 Server-side request forgery | The outbound HTTP client with an allow-list | `HTTPClient` functions are called only from the allowed modules (gateway). |
 
 Skip A04 (insecure design: judgement), A05 (misconfiguration: config, not
 code) and A06 (vulnerable components: a dependency scanner's job), and say
 so.
+
+**Look for ordering in each mechanism**: verify, then parse; authorise,
+then read the body; claim the idempotency key, then settle it. The
+[business lens](business.md#3-ordering-rules) has the forms that hold.
 
 ## 3. Start from the built-in security checks
 

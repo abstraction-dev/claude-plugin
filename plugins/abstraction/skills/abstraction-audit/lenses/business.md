@@ -36,7 +36,7 @@ those only.
 |---|---|---|
 | **Single writer**: one place changes this state | Gateway: only the home calls the writer | `assertSubset(writer.callers().setTestVisibility(TestVisibility.Exclude), home)` |
 | **Guarded change**: every path that changes it passes the guard | Obligation over the change's entry points | `duringCallsTo(postingEntryPoints).assertCalls(validateBalance)` |
-| **Order**: nothing writes after the transaction committed, or between the open and the check | Ordering | `afterCallTo(ownTransaction).exempt(…).assertNeverCalls(writes)` |
+| **Order**: nothing writes after the transaction committed; a claimed key is settled | Ordering ([below](#3-ordering-rules)) | `afterCallTo(commit).assertNeverCalls(writes)` |
 | **One definition**: a rule is computed in one place | No structural copies of the home (see the [quality lens](quality.md)) and callers use it | `assertEmpty(home.structurallySimilar(0.8).setTestVisibility(TestVisibility.Exclude))` |
 | **Constants in one place**: rates, account numbers, thresholds | Variables holding the literal live only in the home | `variables().filterValue("^19[0-9]{2}$")` outside the home. Literals written inline in an expression aren't visible; leave those to a linter. |
 | **Tested**: the business core is exercised by tests | Exported functions of the core are called by a test, and changed ones keep that | See below |
@@ -51,7 +51,51 @@ finds paths that skip the guard on purpose: committing an already validated
 draft, reversing a balanced entry. These are requirements to confirm with the
 author, not violations.
 
-## 3. Measure how well the core is tested
+## 3. Ordering rules
+
+Return at least one ordering candidate from the business core when its code
+has one of these shapes. Teams rarely write them down, and no grep can hold
+them.
+
+**Where they hide:**
+
+- **Pairs that must close**: claim and settle (an idempotency key, a lock, a
+  lease, a reservation), open and commit or roll back, begin and end.
+- **Done is final**: after a commit, a filing or a send, no further write to
+  the same thing, and no second claim.
+- **Check, then act**: validate before the write, verify a signature before
+  parsing the body, record the audit entry with the change.
+- **Act, then announce**: emit the event or send the notification only after
+  the write succeeded.
+
+Read the function that opens the pair before writing the query: the order
+the code follows is the requirement, and its comments often say why.
+
+**Which forms hold:**
+
+| Rule | Query | Reliable? |
+|---|---|---|
+| After X, never Y | `afterCallTo(x).assertNeverCalls(y)` | Yes |
+| After X, never Y until Z | `afterCallTo(x).untilCallTo(z).assertNeverCalls(y)` | Yes |
+| After X, always Y | `afterCallTo(x).assertCalls(y)` | Only without early returns; see below |
+| Whoever does X also does Y, order aside | `duringCallsTo(x.callers()).assertCalls(y)` | Yes; weaker |
+
+**After X, always Y needs Y on every path after X**, including an early
+`return` that leaves before Y is due. The common idiom is the guard right
+after the claim: `if ('response' in claimed) return claimed.response`, where
+nothing was claimed and nothing needs settling. When the strict form fails
+on every activation, test the reach: run
+`afterCallTo(x).assertNeverCalls(y)` with the same operands. If that fails on
+the same activations, Y is reached after X, and the failure is the early
+exit. Read it; when the early path holds nothing to settle, fall back to the
+order-free form and say in the check's comment that it holds the pairing,
+not the order.
+
+**Prove it can fail** by flipping the assertion over the same operands:
+`assertCalls` to `assertNeverCalls`, or the reverse. One of the two must fail
+naming the activations you expect.
+
+## 4. Measure how well the core is tested
 
 ```typescript
 let core = files().filterName("src/billing/**").parentModules().functions(Is.Exported).setTestVisibility(TestVisibility.Exclude)
@@ -68,7 +112,7 @@ assertEmpty(core.filterNotIn(calledByTests))
   Main has no diff, so validate the operands without `filterChanged()` and say
   the first real test is a pull request.
 
-## 4. Domain review, the agent step that can earn its cost
+## 5. Domain review, the agent step that can earn its cost
 
 For the one or two modules where a wrong change does the most harm (tax,
 pricing, ledger, payouts), an agent step can review each change against the

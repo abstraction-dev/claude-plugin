@@ -33,7 +33,7 @@ confirm*.
 | layering | Code in A never imports or calls code in B | "core never imports from extensions" |
 | gateway | Only X may call, import or write Y | "only the adapter talks to Stripe"; "one module writes this table" |
 | obligation | Every X calls Y, or every X is wrapped by Y | "every route goes through the auth wrapper" |
-| ordering | Y happens before X, or never after it | "no write after the transaction commits" |
+| ordering | Y happens before X, or never after it; a claim is settled | "no write after the transaction commits"; "a claimed key is completed or released" |
 | tag flow | Data of a kind never reaches a sink | "tokens never reach a logger" |
 | text | A literal, a name, a format or a style appears or doesn't | "no em dashes"; "never `Math.round(x * 100) / 100`" |
 | runtime | A property of data or behaviour while the code runs | "every entry balances"; "locked periods reject writes" |

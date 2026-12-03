@@ -59,8 +59,8 @@ now have one ledger of candidates, each marked worth a check, *handled* or
 
 From the candidates worth a check, pick three to five across the lenses,
 highest stakes first. A good first set usually has the top business
-invariant, the top security mechanism, one or two seams, and the written rule
-with the most striking gap.
+invariant, the top security mechanism, one or two seams, the written rule
+with the most striking gap, and an ordering rule when the audit found one.
 
 Prefer AQL steps. Propose at most one agent step, usually the domain review
 of the highest-stakes business module, gated by its path (the business lens
