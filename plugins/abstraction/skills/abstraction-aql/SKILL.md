@@ -130,11 +130,9 @@ code.
 - **Unresolved calls** — runtime globals such as the browser's `fetch`, and
   language builtins such as Go's `panic`, have no call edges. Probe with
   `assertNotEmpty(f.callers())` before building on a function you don't own.
-- **Calls made at module level** — in `export const GET = withAuth(handler)`
-  the module calls `withAuth`, and code at module level has no caller, so
-  `withAuth.callers()` and `duringCallsTo` miss these handlers. Compare the
-  wrapper's callers with a grep of its uses; when they are missing, state the
-  rule over imports and say that it is weaker.
+- **Missing callers** — when a wrapper has fewer callers than a grep of its
+  uses shows, the rule can't rest on its calls. State it over imports instead
+  and say that it is weaker.
 
 The opposite also happens: calls through callbacks can resolve to more targets
 than run, so a transitive rule may report a path that doesn't exist. Trace a

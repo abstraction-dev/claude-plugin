@@ -14,14 +14,11 @@ unsaved checks, and load `abstraction-aql` before writing one.
 - Count them again another way: grep for route files, handler decorators,
   webhook and cron paths, queue consumers, and tools exposed to agents (MCP
   servers). **If the two counts differ, trust the grep.**
-- **Calls at module level have no caller in the analysis today.** In
-  `export const GET = withAuth(handler)`, the call to `withAuth` is made by
-  the module, so `withAuth.callers()` and `duringCallsTo` don't see it. Probe
-  this before you build on it: compare the number of entry files among the
-  wrapper's callers with the grep count. When they are missing, state the rule
-  over imports instead (`routes.filterImports(wrapperModule)`). Say that this
-  is weaker, because importing the wrapper isn't the same as using it on every
-  handler. Use the call-based form for handlers declared as functions.
+- **Check that the wrapper's calls are visible before you build on them.**
+  Compare the number of entry files among the wrapper's callers with the grep
+  count. When some are missing, state the rule over imports instead
+  (`routes.filterImports(wrapperModule)`), and say that this is weaker,
+  because importing the wrapper isn't the same as using it on every handler.
 
 ## 2. Find the mechanisms
 
