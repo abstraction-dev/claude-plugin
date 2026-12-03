@@ -11,11 +11,9 @@ directories.
 
 ### Agent instructions
 
-Files: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`,
-`.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`,
-`.cursor/rules/*.mdc`, `.cursorrules`, `.windsurf/rules/*`, `.clinerules`, at
-every depth, and project skills (`.claude/skills/*/SKILL.md`), which often hold
-domain rules.
+Files: every coding agent's instructions and rules (`AGENTS.md`, `CLAUDE.md`
+and the like), at every depth, and project skills, which often hold domain
+rules.
 
 - Look for "never", "always", "only", "must", "goes through", "is the only",
   "don't … directly".
