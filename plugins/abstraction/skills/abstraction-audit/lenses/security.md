@@ -13,10 +13,7 @@ unsaved checks, and load `abstraction-aql` before writing one.
   Role.RPCHandler, Role.GraphQL, Role.EventHandler, Role.CLICommand)`.
 - Count them again another way: grep for route files, handler decorators,
   webhook and cron paths, queue consumers, and tools exposed to agents (MCP
-  servers). **If the two counts differ, trust the grep.** Roles miss
-  framework conventions. For example, a Next.js handler written as
-  `export const GET = withAuth(async () => …)` is a lambda, not a function
-  named `GET`.
+  servers). **If the two counts differ, trust the grep.**
 - **Calls at module level have no caller in the analysis today.** In
   `export const GET = withAuth(handler)`, the call to `withAuth` is made by
   the module, so `withAuth.callers()` and `duringCallsTo` don't see it. Probe
