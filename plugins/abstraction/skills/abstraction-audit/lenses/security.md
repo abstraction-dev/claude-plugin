@@ -42,6 +42,11 @@ the docs, `ask`, the roles (`AuthCheck`, `Sanitizer`, `CryptoOperation`,
 | A09 Logging failures | The redacting logger | No logger takes a secret or personal-data parameter (the built-in *Secrets & PII* and *No secrets in logs* checks). Logging goes through the team's logger (gateway). Vendor forwarding goes through the redaction step (gateway). |
 | A10 Server-side request forgery | The outbound HTTP client with an allow-list | `HTTPClient` functions are called only from the allowed modules (gateway). |
 
+These checks prove that every path goes through the mechanism, not that the
+mechanism is right. Whether the HTTP client validates its destinations, or
+the sanitizer suits SQL, shell or HTML, is for the mechanism's own tests. Say
+so whenever you report a mechanism as covered.
+
 Skip A04 (insecure design: judgement), A05 (misconfiguration: config, not
 code) and A06 (vulnerable components: a dependency scanner's job), and say
 so.
