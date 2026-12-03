@@ -91,6 +91,11 @@ files and variables with `filterInPackage(packages().filterName("billing"))`.
 Streams have no set operators: intersect with `filterInFile(…)`,
 `filterInModule(…)` or `filterInPackage(…)`, subtract with `filterNotIn(…)`.
 
+`filterNameExact`, `filterName` and `filterInFileWithName` take exactly one
+pattern and ignore any further arguments. For several names use
+`filterNameAny`; to allow several places, subtract each with its own
+`filterNotIn`.
+
 ## Choosing the assertion
 
 | Rule shape | Assertion |
@@ -112,6 +117,11 @@ in a `//` comment directly above the assertion — it is shown with a failure.
 After `callers()` of a dependency, add `filterPkgCategory(PkgCategory.Main)`:
 the dependency's own internals are callers too.
 
+`setTestVisibility(TestVisibility.Only)` carries into fan-outs. After
+`callees()` of test code, reset it with
+`setTestVisibility(TestVisibility.Exclude)`, or the result keeps only test
+code.
+
 ## What AQL can't see
 
 - **Text inside code** — SQL in a string, URLs, literals.
@@ -120,11 +130,20 @@ the dependency's own internals are callers too.
 - **Unresolved calls** — runtime globals such as the browser's `fetch`, and
   language builtins such as Go's `panic`, have no call edges. Probe with
   `assertNotEmpty(f.callers())` before building on a function you don't own.
+- **Calls made at module level** — in `export const GET = withAuth(handler)`
+  the module calls `withAuth`, and code at module level has no caller, so
+  `withAuth.callers()` and `duringCallsTo` miss these handlers. Compare the
+  wrapper's callers with a grep of its uses; when they are missing, state the
+  rule over imports and say that it is weaker.
 
 The opposite also happens: calls through callbacks can resolve to more targets
 than run, so a transitive rule may report a path that doesn't exist. Trace a
 surprising finding with `roots.callPathsTo(target)`; if it goes through a
-callback, state the rule over direct `callees()`.
+callback, state the rule over direct `callees()`. In TypeScript and
+JavaScript, a method call on a receiver of unknown type can resolve by name to
+a dependency's declaration (`controller.abort()` to an SDK's `abort`), so
+callers of a dependency overcount; state SDK rules over imports there
+(`files().filterImports("stripe")`).
 
 ## Examples
 
