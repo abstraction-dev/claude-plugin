@@ -38,7 +38,7 @@ those only.
 | **Guarded change**: every path that changes it passes the guard | Obligation over the change's entry points | `duringCallsTo(postingEntryPoints).assertCalls(validateBalance)` |
 | **Order**: nothing writes after the transaction committed; a claimed key is settled | Ordering ([below](#3-ordering-rules)) | `afterCallTo(commit).assertNeverCalls(writes)` |
 | **One definition**: a rule is computed in one place | No structural copies of the home (see the [quality lens](quality.md)) and callers use it | `assertEmpty(home.structurallySimilar(0.8).setTestVisibility(TestVisibility.Exclude))` |
-| **Constants in one place**: rates, account numbers, thresholds | Variables holding the literal live only in the home | `variables().filterValue("^19[0-9]{2}$")` outside the home. Literals written inline in an expression aren't visible; leave those to a linter. |
+| **Constants in one place**: rates, account numbers, thresholds | Variables holding the literal live only in the home | `variables().filterValue("^10000$")` outside the home, for a payout limit. Literals written inline in an expression aren't visible; leave those to a linter. |
 | **Tested**: the business core is exercised by tests | Exported functions of the core are called by a test, and changed ones keep that | See below |
 
 A runtime invariant ("every entry balances") becomes its guard ("every
