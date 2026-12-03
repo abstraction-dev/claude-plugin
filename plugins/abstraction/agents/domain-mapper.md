@@ -27,6 +27,10 @@ against the workspace you were given.
 - Return at least one ordering candidate when the core has a pair that must
   close, a final step, or a check that must come first. Follow the lens's
   *Ordering rules* for the forms that hold.
+- Value-flow queries (`valueDownstream`, `valueUpstream`, `valueOrigins`,
+  `valueSinks`) are experimental and not yet stable. Avoid them unless the
+  query is small and targeted, and return a rule that needs a broad one as a
+  candidate marked *deferred: needs value flow*.
 - Use `ask` only to find code you can't name; each call is a full agent run.
   Never run agent steps.
 - Use Bash only for read-only commands, such as grep and summarising a large

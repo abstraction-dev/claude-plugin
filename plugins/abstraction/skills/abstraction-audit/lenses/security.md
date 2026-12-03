@@ -37,9 +37,9 @@ the docs, `ask`, the roles (`AuthCheck`, `Sanitizer`, `CryptoOperation`,
 | A01 Broken access control | The auth wrapper or middleware, permission checks, the tenant filter, admin or service-role clients that bypass row-level security | Every entry point is wrapped by the auth mechanism (obligation). Only an allow-list calls the bypassing client (gateway). |
 | A02 Cryptographic failures | The module that seals secrets, crypto helpers, the secret store | Tables or fields holding tokens are read only through the accessor (gateway). Crypto primitives are called only from the wrapper (gateway). |
 | A03 Injection | The query builder or data layer, the shell-exec wrapper, the HTML sanitizer | Raw SQL, process spawning and raw HTML rendering happen only in their layer (gateway). Deserialized input passes a sanitizer (obligation; the built-in *Entrypoint security* step). |
-| A07 Authentication failures | The login, session and MFA path | Login and session handlers go through it (obligation). `password` and `auth_token` values never reach a logger or an HTTP client (tag rules). |
+| A07 Authentication failures | The login, session and MFA path | Login and session handlers go through it (obligation). No logger or HTTP client takes a `password` or `auth_token` parameter (parameter-tag rule). |
 | A08 Integrity failures | Webhook signature verification | Every webhook handler calls the verifier (obligation). Nothing parses or acts on the body before it (ordering, see below). |
-| A09 Logging failures | The redacting logger | Secret and personal-data tags never reach a logger (the built-in *Secrets & PII* and *No secrets in logs* checks). Logging goes through the team's logger (gateway). |
+| A09 Logging failures | The redacting logger | No logger takes a secret or personal-data parameter (the built-in *Secrets & PII* and *No secrets in logs* checks). Logging goes through the team's logger (gateway). Vendor forwarding goes through the redaction step (gateway). |
 | A10 Server-side request forgery | The outbound HTTP client with an allow-list | `HTTPClient` functions are called only from the allowed modules (gateway). |
 
 Skip A04 (insecure design: judgement), A05 (misconfiguration: config, not
@@ -49,6 +49,15 @@ so.
 **Look for ordering in each mechanism**: verify, then parse; authorise,
 then read the body; claim the idempotency key, then settle it. The
 [business lens](business.md#3-ordering-rules) has the forms that hold.
+
+**Sensitive data: parameter tags first.** State the rule over who *takes* a
+tagged parameter, not where a value flows; value-flow queries are
+experimental ([why](../SKILL.md#ordering-yes-value-flow-sparingly)). A
+rule that needs a broad value-flow query, such as "the tenant id comes only
+from the session", is returned as a candidate with its landing *deferred:
+needs value flow*. Measure the tags first: count the parameters carrying each tag in the
+areas you map, and say how many, so the team can judge what a tag rule
+covers. Free-text fields carry no tag; read what is sent to third parties.
 
 ## 3. Start from the built-in security checks
 

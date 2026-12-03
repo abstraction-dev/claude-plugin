@@ -26,6 +26,10 @@ against the workspace you were given.
   an obligation over them, and say which form you used.
 - Never call an entry point vulnerable. List the ones that skip a mechanism
   separately, with what you read and why they might be public on purpose.
+- State sensitive-data rules over parameter tags, and count the tagged
+  parameters first. Value-flow queries are experimental and not yet stable:
+  avoid them unless the query is small and targeted, and return a rule that
+  needs a broad one as a candidate marked *deferred: needs value flow*.
 - Look for ordering in each mechanism (verify before parse, claim before
   settle) and return it as an ordering candidate.
 - A proposal adapted from a built-in check uses the team's own names and

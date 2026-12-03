@@ -62,6 +62,10 @@ highest stakes first. A good first set usually has the top business
 invariant, the top security mechanism, one or two seams, the written rule
 with the most striking gap, and an ordering rule when the audit found one.
 
+Leave candidates marked *deferred: needs value flow* out of the first check
+file. List them in the report as rules to add once value-flow queries are
+generally available.
+
 Prefer AQL steps. Propose at most one agent step, usually the domain review
 of the highest-stakes business module, gated by its path (the business lens
 describes it), and say what it costs.

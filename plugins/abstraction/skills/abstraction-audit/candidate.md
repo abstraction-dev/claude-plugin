@@ -20,7 +20,7 @@ into one ledger.
 | Probe | The AQL query exactly as you ran it, its verdict, how many roots it checked against a count of your own, and its findings: how many, and two or three by file and function |
 | Exceptions | Code that breaks the rule and looks deliberate, each with what you read and why. These are questions for the team, not violations |
 | To confirm | What the user decides before it becomes a check: sources that disagree, an inferred rule, an unclear scope, wording and code that differ on purpose |
-| Landing | Your suggestion: a check, and whether today's findings are fixed first, let in through a ratchet or only reported; an agent step gated to a small scope; or the report only |
+| Landing | Your suggestion: a check, and whether today's findings are fixed first, let in through a ratchet or only reported; an agent step gated to a small scope; the report only; or *deferred: needs value flow* when its probe would be a broad value-flow query |
 
 When two sources state the same rule, keep one candidate and list both
 sources. When they contradict each other, quote both and say so under *To
@@ -34,7 +34,7 @@ confirm*.
 | gateway | Only X may call, import or write Y | "only the adapter talks to Stripe"; "one module writes this table" |
 | obligation | Every X calls Y, or every X is wrapped by Y | "every route goes through the auth wrapper" |
 | ordering | Y happens before X, or never after it; a claim is settled | "no write after the transaction commits"; "a claimed key is completed or released" |
-| tag flow | Data of a kind never reaches a sink | "tokens never reach a logger" |
+| tag flow | Data of a kind never reaches a sink | "no logger takes a token" (parameter tags, checkable now); "the tenant id comes only from the session" (value flow, experimental) |
 | text | A literal, a name, a format or a style appears or doesn't | "no em dashes"; "never `Math.round(x * 100) / 100`" |
 | runtime | A property of data or behaviour while the code runs | "every entry balances"; "locked periods reject writes" |
 | judgement | Needs a reader's judgement | "keep the diff to the request" |

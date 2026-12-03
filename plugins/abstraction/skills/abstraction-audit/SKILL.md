@@ -22,17 +22,33 @@ the pull request review's job. Load `abstraction-aql` before writing a query.
 | Who may call or import what: gateways, layering | Text and literals inside expressions: a linter |
 | What every path must pass: `duringCallsTo` obligations | Runtime values, such as totals that must balance: tests and database constraints |
 | Order within a flow: what never happens after a call, what a claim must be settled by | Vulnerable dependencies: a dependency scanner |
-| Sensitive data reaching a sink: entity tags | Formatting and naming inside a file: a linter or formatter |
+| Sensitive data reaching a sink, by parameter tag: no logger takes a `password` | Formatting and naming inside a file: a linter or formatter |
 
 A rule that mixes both keeps its structural part as a candidate and leaves
 the rest where it is ([candidate.md](candidate.md#shapes)).
 
-## Ordering rules
+## Ordering yes, value flow sparingly
 
 **Look for ordering rules in every lens.** They are rarely written down and
 rarely enforced, and grep can't express them, so they are where a check adds
 the most. The [business lens](lenses/business.md#3-ordering-rules) says where
 they hide and which forms hold.
+
+**Value-flow queries are experimental.** `valueDownstream`,
+`valueUpstream`, `valueOrigins` and `valueSinks` are not yet stable. Until
+they are generally available, avoid them unless the query is small and
+targeted: a few named sources and sinks in one module.
+
+- State sensitive-data rules over parameter tags, which are cheap and
+  reliable: `functions().filterRole(Role.Logger).filterHasParam(parameters().filterTag(Tag.AuthToken))`.
+- A rule that needs a broad value-flow query ("the tenant id that scopes
+  this client comes only from the session", "personal data reaches the
+  vendor only through `redact()`") is still a candidate: record its source
+  and sink sets, mark its landing *deferred: needs value flow*, and don't
+  run the broad query.
+- Tags come from a classifier and cover kinds of data, not free text. A
+  `note` or `comment` a user types carries no tag, so a tag rule says nothing
+  about it; read the payloads sent to third parties yourself.
 
 ## The lenses
 
