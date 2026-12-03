@@ -48,7 +48,7 @@ available in the workspace, say so and skip this part.
      ```typescript
      let changed = functions().filterChanged().setTestVisibility(TestVisibility.Exclude)
      // A changed function that copies another should call it instead.
-     assertEmpty(changed.structurallySimilar(0.9).filterNotIn(changed))
+     assertEmpty(changed.structurallySimilar(0.9))
      ```
      Main has no diff, so `run_check` passes it without checking anything.
      Validate the same query without `filterChanged()` on one area, and say
