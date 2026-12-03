@@ -27,9 +27,8 @@ rules.
 
 ### Architecture docs and decision records
 
-Files: `ARCHITECTURE.md`, `docs/architecture*`, `docs/adr/`, `doc/adr/`,
-`docs/decisions/`, `rfcs/`, `DECISIONS.md`, and the architecture section of a
-README or `CONTRIBUTING.md`.
+Files: architecture docs, decision records and RFCs, wherever the repository
+keeps them, and the architecture section of a README or contributing guide.
 
 - Read accepted records only, and follow "superseded by" links.
 - The rule is in *Decision*; the reason, which goes in the check's comment, is
@@ -42,9 +41,8 @@ README or `CONTRIBUTING.md`.
 
 ### Guard scripts, CI steps and hooks
 
-Files: `scripts/check*`, `scripts/lint*`, `tools/`; Makefile, Taskfile or
-`package.json` targets named check, lint, guard or verify; workflow steps that
-run `grep`, `rg` or a script; `.pre-commit-config.yaml`, husky and lefthook.
+Files: scripts and build targets that check, lint, guard or verify; CI steps
+that grep or run a script; and pre-commit hooks.
 
 - **List rule registers first.** A directory with one file per rule is the
   team's own index of rules.
