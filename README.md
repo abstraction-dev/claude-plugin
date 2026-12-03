@@ -12,6 +12,8 @@ This plugin connects Claude Code to [Abstraction](https://abstraction.dev) and t
 - **`intent-miner` agent.** The audit's written-rules lens: takes the rules in your instructions and docs and finds how each one is enforced today, and how that can miss.
 - **`quality-scout` agent.** The audit's quality lens: measures duplication and doc-comment coverage, and proposes checks only where your code shows you already hold the line.
 
+The four agents can't edit files. They keep Bash for searching, since some Claude Code builds have no Grep or Glob tools, and are told to run read-only commands only. Their shell commands go through your permission settings, like your own.
+
 ## Install
 
 ```
