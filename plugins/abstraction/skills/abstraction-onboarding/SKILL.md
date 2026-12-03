@@ -40,7 +40,7 @@ repository's size:
 
 | Option | Lenses | Good for |
 |---|---|---|
-| Quick | Seams, and written rules in their light form. No subagents | A first look, or a tight budget |
+| Quick | Seams, and written rules in their light form. No other lenses and no subagents | A first look, or a tight budget |
 | Standard | Adds business invariants, security, and the full written-rules lens | Most repositories |
 | Full | Adds quality: duplication and doc comments | Teams that also want those numbers |
 
