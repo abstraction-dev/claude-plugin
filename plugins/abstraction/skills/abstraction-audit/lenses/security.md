@@ -28,28 +28,28 @@ unsaved checks, and load `abstraction-aql` before writing one.
 
 ## 2. Find the mechanisms
 
-For each category, look for the team's own mechanism. Use the rule list,
-the docs, `ask`, the roles (`AuthCheck`, `Sanitizer`, `CryptoOperation`,
-`HTTPClient`, `DatabaseWriter`, `Logger`) and the entity tags.
+Go through the OWASP Top 10 and, for each category, look for the team's own
+mechanism. Use the rule list, the docs, `ask`, the roles (`AuthCheck`,
+`Sanitizer`, `CryptoOperation`, `HTTPClient`, `DatabaseWriter`, `Logger`) and
+the entity tags. Most mechanisms become one of these checks:
 
-| OWASP | Mechanism to look for | Check shape |
-|---|---|---|
-| A01 Broken access control | The auth wrapper or middleware, permission checks, the tenant filter, admin or service-role clients that bypass row-level security | Every entry point is wrapped by the auth mechanism (obligation). Only an allow-list calls the bypassing client (gateway). |
-| A02 Cryptographic failures | The module that seals secrets, crypto helpers, the secret store | Tables or fields holding tokens are read only through the accessor (gateway). Crypto primitives are called only from the wrapper (gateway). |
-| A03 Injection | The query builder or data layer, the shell-exec wrapper, the HTML sanitizer | Raw SQL, process spawning and raw HTML rendering happen only in their layer (gateway). Deserialized input passes a sanitizer (obligation; the built-in *Entrypoint security* step). |
-| A07 Authentication failures | The login, session and MFA path | Login and session handlers go through it (obligation). No logger or HTTP client takes a `password` or `auth_token` parameter (parameter-tag rule). |
-| A08 Integrity failures | Webhook signature verification | Every webhook handler calls the verifier (obligation). Nothing parses or acts on the body before it (ordering, see below). |
-| A09 Logging failures | The redacting logger | No logger takes a secret or personal-data parameter (the built-in *Secrets & PII* and *No secrets in logs* checks). Logging goes through the team's logger (gateway). Vendor forwarding goes through the redaction step (gateway). |
-| A10 Server-side request forgery | The outbound HTTP client with an allow-list | `HTTPClient` functions are called only from the allowed modules (gateway). |
+| Mechanism | Check |
+|---|---|
+| Auth wrapper or middleware, and the login and session path | Every entry point, or every login and session handler, goes through it (obligation) |
+| Client that bypasses row-level security or the tenant filter | Only an allow-list calls it (gateway) |
+| Wrapper around a dangerous primitive: crypto, raw SQL, process spawning, raw HTML, outbound HTTP | Only the wrapper calls the primitive (gateway) |
+| Secret store or sealing module | Fields holding secrets are read only through its accessor (gateway) |
+| Sanitizer | Deserialized input passes it (obligation; the built-in *Entrypoint security* step) |
+| Webhook signature verification | Every webhook handler calls the verifier (obligation), and nothing reads the body before it (ordering, see below) |
+| Redacting logger | No logger or HTTP client takes a secret, token or personal-data parameter (parameter tag; the built-in *Secrets & PII* and *No secrets in logs* checks). Logging and vendor forwarding go through it (gateway) |
 
 These checks prove that every path goes through the mechanism, not that the
 mechanism is right. Whether the HTTP client validates its destinations, or
 the sanitizer suits SQL, shell or HTML, is for the mechanism's own tests. Say
 so whenever you report a mechanism as covered.
 
-Skip A04 (insecure design: judgement), A05 (misconfiguration: config, not
-code) and A06 (vulnerable components: a dependency scanner's job), and say
-so.
+Skip insecure design (judgement), security misconfiguration (config, not
+code) and vulnerable components (a dependency scanner's job), and say so.
 
 **Look for ordering in each mechanism**: verify, then parse; authorise,
 then read the body; claim the idempotency key, then settle it. The
