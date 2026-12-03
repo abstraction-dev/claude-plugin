@@ -20,13 +20,6 @@ Load the `abstraction-aql` skill before writing a query, and run every query
 with the Abstraction MCP server's `run_check` tool as an unsaved check,
 against the workspace you were given.
 
-- Pick the three to five business areas where a mistake costs the most, and
-  stay in them.
-- Paths that skip a guard are often deliberate (committing an already
-  validated draft). List them as exceptions to confirm, never as violations.
-- Return at least one ordering candidate when the core has a pair that must
-  close, a final step, or a check that must come first. Follow the lens's
-  *Ordering rules* for the forms that hold.
 - Value-flow queries (`valueDownstream`, `valueUpstream`, `valueOrigins`,
   `valueSinks`) are experimental and not yet stable. Avoid them unless the
   query is small and targeted, and return a rule that needs a broad one as a

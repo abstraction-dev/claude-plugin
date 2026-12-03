@@ -20,14 +20,7 @@ You are given the rule list: each rule quoted, with its `file:line`. If you
 were not, build it first as the lens's first half describes, and keep it
 short.
 
-- Start from the rules, not from the files. For each rule, look for what
-  enforces it: a guard script, a CI step, a lint rule, a trigger or
-  constraint, a test. Read header comments rather than whole scripts.
-- Name each gap concretely: the directories a guard scans, the import forms
-  it matches, whether it checks imports or calls, and its baseline kind and
-  size.
-- Quote the team's words. Don't restate a rule in your own terms, and don't
-  invent rules the team didn't write. Mark anything inferred as inferred.
+- Start from the rules, not from the files.
 - Search with the Grep and Glob tools if your session has them, and otherwise
   with `rg` and `git ls-files` through Bash. Use Bash only for read-only
   commands (`rg`, `git ls-files`, `git log`, `git show`, `ls`). Never change a

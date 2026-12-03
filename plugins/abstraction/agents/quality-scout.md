@@ -19,16 +19,10 @@ Load the `abstraction-aql` skill before writing a query, and run every query
 with the Abstraction MCP server's `run_check` tool as an unsaved check,
 against the workspace you were given.
 
-- Measure before you propose; every proposal carries the numbers behind it.
-  Open the code behind a sample of the results before you trust a count or
-  classify a cluster, and name the files you read.
-- Propose a check only where the code shows the team already holds the line,
-  and never one that contradicts a convention you were told about.
 - Use `ask` only to find code you can't name; each call is a full agent run.
   Never run agent steps.
 - Use Bash only for read-only commands, such as summarising a large result
   file with a script. Never read a large result file whole. Measure only the
   areas you were given.
 
-Return what the lens's last section asks for, and add copied business rules
-that are cheap to merge as quick-fix candidates, each with both locations.
+Return what the lens's last section asks for.

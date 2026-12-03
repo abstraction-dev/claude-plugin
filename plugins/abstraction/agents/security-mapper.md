@@ -21,24 +21,10 @@ Load the `abstraction-aql` skill before writing a query, and run every query
 with the Abstraction MCP server's `run_check` tool as an unsaved check,
 against the workspace you were given.
 
-- Count entry points two ways, by role and by grep, and trust the grep when
-  they differ. Probe whether the wrapper's calls are visible before writing
-  an obligation over them, and say which form you used.
-- Never call an entry point vulnerable. List the ones that skip a mechanism
-  separately, with what you read and why they might be public on purpose.
-- State sensitive-data rules over parameter tags, and count the tagged
-  parameters first. Value-flow queries are experimental and not yet stable:
-  avoid them unless the query is small and targeted, and return a rule that
-  needs a broad one as a candidate marked *deferred: needs value flow*.
-- Look for ordering in each mechanism (verify before parse, claim before
-  settle) and return it as an ordering candidate.
-- A proposal adapted from a built-in check uses the team's own names and
-  doesn't mention the built-in.
 - Use `ask` only to find a mechanism you can't name; each call is a full
   agent run. Never run agent steps; recommend them instead.
 - Use Bash only for read-only commands, such as grep and summarising a large
   result file with a script. Never read a large result file whole. Map the
   areas you were given, then stop.
 
-Return what the lens's last section asks for, then the entry points that
-skip a mechanism, for a person to look at.
+Return what the lens's last section asks for.
