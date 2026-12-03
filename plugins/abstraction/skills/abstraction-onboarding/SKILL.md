@@ -74,9 +74,10 @@ describes it), and say what it costs.
 
 Follow `abstraction-checks` for each pick, starting from its candidate:
 confirm the requirement, validate it on main, prove it can fail, and decide
-how it lands. Don't skip *Proving it can fail* during onboarding. A first
-check that passes because its operand matched nothing makes the team stop
-trusting every later check.
+how it lands. Don't skip *Proving it can fail* for an AQL step during
+onboarding. A first check that passes because its operand matched nothing
+makes the team stop trusting every later check. An agent step can't be made
+to fail before the pull request; say that it gets its first real test there.
 
 Gather the questions across all the picks before you ask, rather than
 stopping for each check: the requirements to confirm first, then how each
