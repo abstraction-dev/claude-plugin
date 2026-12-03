@@ -47,9 +47,7 @@ that grep or run a script; and pre-commit hooks.
 - **Read the header comment, not the body.** It usually gives the rule, the
   incident behind it and the allow-list, which become your operands. A long
   script often lists all its checks in its header.
-- **Name the gap.** Text matching misses directories it doesn't scan, import
-  forms it doesn't match (dynamic `import()`, `require`, re-exports, relative
-  paths), and calls through wrappers.
+- **Name the gap**, as [candidate.md](../candidate.md#gaps) describes.
 - **Record each guard's baseline**, because it decides how much the guard
   enforces:
   - *none*: the count is 0 and any match fails;
