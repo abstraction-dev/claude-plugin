@@ -80,9 +80,9 @@ the business lens, which turns them into their guard and home.
 
 - **Contract comments.** Module headers and doc comments that state a rule:
   "must never import", "only … may call", "is the only writer of", "call
-  through X", "server-only", `@deprecated`. Search comment lines only (lines
-  starting `//`, `#`, `*`, `/*`, `--`, `"""`). Few rules come from here, but they are
-  precise, and they are often the ones nothing enforces.
+  through X", "server-only", `@deprecated`. Search comment lines only, in each
+  language's comment syntax. Few rules come from here, but they are precise,
+  and they are often the ones nothing enforces.
 - **Shared test setup.** If every test of a layer mocks the same module, that
   module is a gateway nobody wrote down. One look at the shared setup and
   helpers is enough; don't read the test suite.
