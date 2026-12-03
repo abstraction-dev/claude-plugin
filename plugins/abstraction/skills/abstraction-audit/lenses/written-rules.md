@@ -68,16 +68,9 @@ run `grep`, `rg` or a script; `.pre-commit-config.yaml`, husky and lefthook.
 
 ### Lint and architecture tools
 
-| Ecosystem | Where the rules live |
-|---|---|
-| JS/TS | ESLint `no-restricted-imports`, `import/no-restricted-paths`, `eslint-plugin-boundaries`, Nx `@nx/enforce-module-boundaries`, `dependency-cruiser` |
-| Python | `import-linter` contracts, Tach (`tach.toml`) |
-| Go | `depguard` and `gomodguard` in `.golangci.yml`, `go-arch-lint` |
-| JVM and .NET | ArchUnit, Spring Modulith, Konsist, NetArchTest |
-| Any | Semgrep rules, Danger |
-
-These check imports, not calls, and only the import forms and directories
-they're configured for. Check also how CI runs them: a lint step with
+Import and boundary rules in linters and architecture tests, such as ESLint's
+restricted imports, import-linter, depguard or ArchUnit, check imports, not
+calls, and only the import forms and directories they're configured for. Check also how CI runs them: a lint step with
 `--quiet` hides every warning-level rule. When a tool enforces a rule soundly,
 record it as handled.
 
