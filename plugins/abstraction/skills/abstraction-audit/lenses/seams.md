@@ -9,12 +9,9 @@ dependency. Run them through `run_check` as unsaved checks.
 
 ## 1. List the candidates
 
-- **Dependencies that stand for a capability**: payment, LLM and cloud SDKs,
-  database and queue clients, loggers, HTTP clients, email and SMS providers,
-  feature-flag and analytics clients. Read them from the manifest
-  (`package.json`, `go.mod`, `pyproject.toml`) or list them:
-  `assertEmpty(packages().filterPkgCategory(PkgCategory.Deps))`. Skip build
-  tools, test libraries, UI kits and type packages.
+- **Dependencies that stand for a capability**, such as a payment, LLM or
+  database client, a logger or an HTTP client. Read them from the manifest or
+  list them: `assertEmpty(packages().filterPkgCategory(PkgCategory.Deps))`.
 - **Runtime capabilities without a package**: environment variables,
   processes, the file system, the clock, raw `fetch`. In Go these are standard
   library packages (`os`, `os/exec`, `net/http`, `time`); in other languages,
