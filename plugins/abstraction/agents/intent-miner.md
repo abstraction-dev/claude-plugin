@@ -23,8 +23,9 @@ short.
 - Start from the rules, not from the files.
 - Search with the Grep and Glob tools if your session has them, and otherwise
   with `rg` and `git ls-files` through Bash. Use Bash only for read-only
-  commands (`rg`, `git ls-files`, `git log`, `git show`, `ls`). Never change a
-  file, and never run the project's own scripts, builds or tests.
+  commands, such as `rg`, `git log` and summarising a large result file with
+  a script. Never change a file, and never run the project's own scripts,
+  builds or tests.
 - Cover the rules and directories you were given, never read a large file
   whole when a search answers the question, and stop when the scope is
   covered.
