@@ -15,8 +15,6 @@ Files: every coding agent's instructions and rules (`AGENTS.md`, `CLAUDE.md`
 and the like), at every depth, and project skills, which often hold domain
 rules.
 
-- Look for "never", "always", "only", "must", "goes through", "is the only",
-  "don't … directly".
 - **Scope comes from location.** A rule in `billing/AGENTS.md`, or in a Cursor
   or Copilot rule whose `globs` or `applyTo` covers one directory, is about
   that directory. That often makes it a local check.
