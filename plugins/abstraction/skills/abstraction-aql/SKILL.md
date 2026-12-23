@@ -104,6 +104,7 @@ pattern and ignore any further arguments. For several names use
 | Only these may do X | `assertSubset(doersOfX, allowed)` |
 | These two must never meet | `assertNoOverlap(a, b)` |
 | Nothing reached from roots may call F | `duringCallsTo(roots).assertNeverCalls(f)` |
+| Roots reach F only through gateway G | `duringCallsTo(roots).exempt(g).assertNeverCalls(f)` |
 | Every call to a root must, somewhere below, call F | `duringCallsTo(roots).assertCalls(f)` |
 | Between opening X and returning (or closing), F is (not) called | `afterCallTo(open)[.untilCallTo(close)].assertCalls(f)` |
 
@@ -130,11 +131,9 @@ code.
 - **Unresolved calls** — runtime globals such as the browser's `fetch`, and
   language builtins such as Go's `panic`, have no call edges. Probe with
   `assertNotEmpty(f.callers())` before building on a function you don't own.
-- **Calls made at module level** — in `export const GET = withAuth(handler)`
-  the module calls `withAuth`, and code at module level has no caller, so
-  `withAuth.callers()` and `duringCallsTo` miss these handlers. Compare the
-  wrapper's callers with a grep of its uses; when they are missing, state the
-  rule over imports and say that it is weaker.
+- **Missing callers** — when a wrapper has fewer callers than a grep of its
+  uses shows, the rule can't rest on its calls. State it over imports instead
+  and say that it is weaker.
 
 The opposite also happens: calls through callbacks can resolve to more targets
 than run, so a transitive rule may report a path that doesn't exist. Trace a
@@ -183,18 +182,20 @@ assertNotEmpty(handlers)
 duringCallsTo(handlers).assertCalls(verify)
 ```
 
-**Changed code** — handlers a pull request adds or changes carry a doc comment:
+**Changed code** — handlers a pull request adds or changes reach an auth check:
 
 ```typescript
 let handlers = files().filterInPackage(packages().filterName("api")).functions()
     .filterRole(Role.HTTPHandler).setTestVisibility(TestVisibility.Exclude)
+let auth = functions().filterRole(Role.AuthCheck)
 assertNotEmpty(handlers)
-// Handlers a pull request adds or changes carry a doc comment.
-assertSubset(handlers.filterChanged(), handlers.filterHasDocComment())
+assertNotEmpty(auth)
+// Handlers a pull request adds or changes reach an auth check.
+assertEmpty(handlers.filterChanged().filterNotIn(auth.callChainUp()).filterNotIn(auth))
 ```
 
-`filterChanged()` is empty without a diff, so this passes vacuously in
-`run_check`; its first real test is a pull request.
+`filterChanged()` is empty without a diff, so in `run_check` it passes
+without checking anything; its first real test is a pull request.
 
 ## Builtin reference
 
@@ -444,6 +445,8 @@ interface DefinitionStream extends Stream<Definition> {
     filterChanged(): this
 
     parentFiles(): FileStream
+    parentModules(): ModuleStream
+    parentPackages(): PackageStream
 
     searchKeywords(query: string): this
     searchSemantic(query: string, sketch?: string, keywords?: string): this
@@ -502,12 +505,21 @@ interface FunctionStream extends DefinitionStream {
     exceptionHandlers(ofType?: TypeStream): FunctionStream
 }
 interface TypeStream extends DefinitionStream {
-    // Methods and fields of these types, optionally narrowed (see Is).
-    // Default: all.
+    // The methods and fields these types declare themselves, optionally
+    // narrowed (see Is); default: all. An interface's and an abstract class's
+    // bodyless methods count. Inherited and promoted members are not listed.
     methods(...select: Is[]): FunctionStream
     fields(...select: Is[]): VariableStream
 
     filterHasField(fields: VariableStream): this
+
+    // Every type that is one of these types (implementers), and every type
+    // these types are (implements), at any depth: declared, or matched by
+    // method set where the language matches that way. Subclasses and
+    // extending interfaces count. A lower bound: a type in a dependency
+    // nothing loaded is not seen.
+    implementers(): TypeStream
+    implements(): TypeStream
 }
 interface FileStream extends Stream<File> {
     // Functions, types and variables declared in these files, in source
@@ -521,6 +533,9 @@ interface FileStream extends Stream<File> {
     // file's module (see ModuleStream.imports).
     imports(...select: Is[]): ModuleStream
     importers(...select: Is[]): FileStream
+
+    parentModules(): ModuleStream
+    parentPackages(): PackageStream
 
     filterScopedName(pattern: string): this
 
@@ -625,6 +640,8 @@ interface ModuleStream extends Stream<Module> {
     importChainDown(...select: Is[]): ModuleStream
     importChainUp(...select: Is[]): ModuleStream
 
+    parentPackages(): PackageStream
+
     filterScopedName(pattern: string): this
 
     filterInPackage(packages: PackageStream): this
@@ -716,7 +733,10 @@ declare function assertNoOverlap(a: Stream<any>, b: Stream<any>): void
 // on its own, and one violating activation fails the rule. A call anywhere in
 // the activation counts, not just calls made by the root.
 interface Scope {
-    // Remove these functions (and everything below them) from the scope.
+    // Remove these functions (and everything below them) from the scope. A
+    // callback handed to one of them that it calls is below it. This is how a
+    // rule names a gateway: duringCallsTo(roots).exempt(gateway)
+    // .assertNeverCalls(target) fails on a chain to target that avoids it.
     exempt(functions: FunctionStream): this
 
     // Absence: no activation ever calls a forbidden function. On codebase():
@@ -749,4 +769,20 @@ interface AfterScope extends Scope {
 declare function duringCallsTo(roots: FunctionStream): Scope
 declare function afterCallTo(open: FunctionStream): AfterScope
 declare function codebase(): Scope
+
+// Structural similarity: find copies and near-copies of a function by its code shape.
+interface FunctionStream {
+    // Functions whose body has the same shape as these: locals may be renamed,
+    // statements are compared as a set, callees as a set of names. Results
+    // group under the function they resemble, best match first. threshold is
+    // the minimum score, default 0.6. What the bands mean: 1 is the same
+    // statements, whatever their order or local names; 0.8 to 1 a copy with an
+    // edit or two; 0.6 to 0.8 a twin with several edits, or a family member
+    // that shares most of its calls; exactly 0.5 the same shape calling
+    // different functions. 0.6 keeps every copy and keeps out the pure
+    // families; 0.8 is copies only; 0.5 admits every same-shape pair. A
+    // receiver of one function keeps every match, page it with skip and limit;
+    // a receiver of several keeps the 10 best per function.
+    structurallySimilar(threshold?: number): FunctionStream
+}
 ```

@@ -23,15 +23,26 @@ By the end of the session, the team should have:
 4. **A rule ledger**: the rules found, where each is enforced today, and the
    gap.
 
+When the audit finds nothing their tooling misses, or fewer than three
+candidates worth a check, say so and why rather than stretching weaker ones
+to fit.
+
 Onboarding runs two skills in turn. `abstraction-audit` finds the candidates,
 and `abstraction-checks` turns the chosen ones into checks. Load both, and
-load `abstraction-aql` before writing a query.
+load `abstraction-aql` before writing a query. When the run finds folders
+Abstraction shouldn't analyse or review, `abstraction-repo-config` writes
+the rules for them.
 
 ## 1. Connect and agree on the scope
 
 Do the audit's *Before you start*: find the workspace, compare its analysed
 commit with `HEAD`, confirm you can run checks, and read what is already set
-up.
+up, including `.abstraction/config.yaml` if the repository has one.
+
+As you read the workspace, note what Abstraction shouldn't analyse or
+review: example projects or vendored copies listed as packages, generated
+code, fixtures. They belong in the repository config, not in an exemption
+in every check.
 
 **Agree on the scope before reading further.** Everything up to here is
 cheap; the lenses run by subagents are not. Count the repository's tracked
@@ -76,8 +87,15 @@ Follow `abstraction-checks` for each pick, starting from its candidate:
 confirm the requirement, validate it on main, prove it can fail, and decide
 how it lands. Don't skip *Proving it can fail* for an AQL step during
 onboarding. A first check that passes because its operand matched nothing
-makes the team stop trusting every later check. An agent step can't be made
-to fail before the pull request; say that it gets its first real test there.
+makes the team stop trusting every later check. An agent step counts as
+validated only once a pre-review has seen it fail, as *Proving it can fail*
+describes; until then, report it as untested and leave it out of the
+validated count.
+
+When a check's findings or exemptions fall in generated, vendored or example
+code, note the folder for the repository config too. Keep the check's
+exemption for now: the config changes what main shows only once it is
+merged and main is analysed again.
 
 Gather the questions across all the picks before you ask, rather than
 stopping for each check: the requirements to confirm first, then how each
@@ -91,20 +109,27 @@ each check in the pull request in the same plain words. If
 any step will report findings on the pull request, tell the user before you
 open it.
 
+If you noted folders for the repository config, follow
+`abstraction-repo-config` and propose the config as a pull request of its
+own.
+
 ## Reporting back
 
 Report in this order:
 
 1. **The headline finding**: what Abstraction found that their tooling
-   misses, with its file and line, and why their tooling missed it.
+   misses, with its file and line, and why their tooling missed it. When
+   there is none, say so here.
 2. **The checks**: the file path, and for each check its lens, its rule in one
-   sentence, its verdict on main, its current findings and how it lands
-   (fixed, ratchet or report only).
+   sentence, its verdict on main (or *untested*), its current findings and
+   how it lands (fixed, ratchet or report only).
 3. **Quick fixes**: each proposed change, with its file and why it's safe.
-4. **By lens**, briefly, as the audit's report describes.
-5. **The rule ledger**, shortened to the rows with a gap. Offer the full
+4. **The repository config**, when you proposed one: its rules, as
+   `abstraction-repo-config` reports them.
+5. **By lens**, briefly, as the audit's report describes.
+6. **The rule ledger**, shortened to the rows with a gap. Offer the full
    version.
-6. **Decisions for the user**: requirements still to confirm, findings you
+7. **Decisions for the user**: requirements still to confirm, findings you
    couldn't classify, exceptions, and severities.
-7. **What the run used**: the option chosen, tokens per subagent where
+8. **What the run used**: the option chosen, tokens per subagent where
    known, and the number of `run_check` and `ask` calls.

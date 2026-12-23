@@ -37,13 +37,17 @@ confirm*.
 | tag flow | Data of a kind never reaches a sink | "no logger takes a token" (parameter tags, checkable now); "the tenant id comes only from the session" (value flow, experimental) |
 | text | A literal, a name, a format or a style appears or doesn't | "no em dashes"; "never `Math.round(x * 100) / 100`" |
 | runtime | A property of data or behaviour while the code runs | "every entry balances"; "locked periods reject writes" |
+| function | One named function calls, skips or returns something | "`Prewarm` never records a use"; "`Resolve` validates its input first" |
+| idiom | A language's rule for every line or file | "every `Lock` has an `Unlock`"; "no import cycle through the barrel"; "file names are snake_case" |
 | judgement | Needs a reader's judgement | "keep the diff to the request" |
 
 **Translate, don't drop.** A text or runtime rule usually has a structural
 part a check can hold: its single home, the guard every path must pass, the
 order of check and write, the tests on its code. "Never hand-roll the
 rounding, call `roundCents`" is a text rule for the linter and a gateway rule
-for a check. Record the structural part as a candidate of its own; the rest
+for a check. A function rule is a unit test unless it stands for a rule over a
+set: "`Pick` never reads `Inflight`" is a test, while "only the router's `pick`
+asks the membership" is a gateway. Record the structural part as a candidate of its own; the rest
 stays with the tool that enforces it today.
 
 ## Gaps
@@ -73,8 +77,8 @@ A candidate is worth a check when all three hold:
    incidents its guard scripts describe tell you how costly.
 
 Return the others too, marked *handled* when sound enforcement exists or *not
-a check* when the rule is text, runtime or judgement only, so the ledger is
-complete.
+a check* when the rule is text, runtime, function, idiom or judgement only,
+with the test or linter that should hold it, so the ledger is complete.
 
 ## Writing them down
 

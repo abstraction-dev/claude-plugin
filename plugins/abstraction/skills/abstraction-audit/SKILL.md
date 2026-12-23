@@ -23,6 +23,9 @@ the pull request review's job. Load `abstraction-aql` before writing a query.
 | What every path must pass: `duringCallsTo` obligations | Runtime values, such as totals that must balance: tests and database constraints |
 | Order within a flow: what never happens after a call, what a claim must be settled by | Vulnerable dependencies: a dependency scanner |
 | Sensitive data reaching a sink, by parameter tag: no logger takes a `password` | Formatting and naming inside a file: a linter or formatter |
+| | Idioms of one language: every lock released, no deprecated identifier, no import cycle: a linter |
+| | One function's behaviour or calls: "`Pick` ignores the request count": a unit test |
+| | An outcome of running the code: "a repeated report bills once": an integration test |
 
 A rule that mixes both keeps its structural part as a candidate and leaves
 the rest where it is ([candidate.md](candidate.md#shapes)).
@@ -67,7 +70,8 @@ the first four. Without subagents, follow each lens's method yourself.
 
 The written-rules lens has a light form for a tight budget: the rule list,
 and the header comments of the guard scripts and of the CI steps that grep
-or fail the build, enough to fill each candidate's gap.
+or fail the build, with the paths and patterns each one checks, enough to
+fill each candidate's gap.
 
 ## Cost
 

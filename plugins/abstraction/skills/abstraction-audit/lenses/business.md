@@ -89,7 +89,7 @@ on every activation, test the reach: run
 the same activations, Y is reached after X, and the failure is the early
 exit. Read it; when the early path holds nothing to settle, fall back to the
 order-free form and say in the check's comment that it holds the pairing,
-not the order.
+not the order: a new early return after X that skips Y still passes.
 
 **Prove it can fail** by flipping the assertion over the same operands:
 `assertCalls` to `assertNeverCalls`, or the reverse. One of the two must fail
