@@ -62,6 +62,25 @@ Exempt sanctioned bridges with `.exempt(...)` on the scope; this removes them
 and everything below them. To prove the rule can fail, check the reverse
 direction, which usually does share code.
 
+## Gateway on every path: a call chain must go through one function
+
+*"api reaches Stripe only through billing.Service."* The direct callers of the
+SDK can all be in billing while a chain from api still goes around the
+service, through a billing helper api calls itself. Exempt the gateway: what
+is left of each root's call tree must not reach the target.
+
+```typescript
+let api     = functions().filterInPackageWithName("api").setTestVisibility(TestVisibility.Exclude)
+let sdk     = functions().filterInPackageWithName("github.com/stripe/stripe-go*")
+let service = functions().filterInPackageWithName("billing").filterInFileWithName("service.go")
+assertNotEmpty(service)
+// api reaches Stripe only through billing.Service, which owns retries and idempotency keys.
+duringCallsTo(api).exempt(service).assertNeverCalls(sdk)
+```
+
+A callback handed to the gateway and called by it counts as going through it:
+in `core.InTx(ctx, inv.save)`, `save` is below `InTx`.
+
 ## Obligation: every entry point performs a step
 
 *"Every webhook verifies the request signature."* `assertCalls` holds when each
@@ -172,23 +191,25 @@ constant from another route's folder does not, so pair this with a linter rule
 
 ## Changed code: what a pull request adds must meet a bar
 
-*"Handlers a pull request adds or changes carry a doc comment."*
+*"Handlers a pull request adds or changes reach an auth check."*
 `filterChanged()` keeps the definitions the diff added or modified.
 
 ```typescript
 let handlers = files().filterInPackage(packages().filterName("api")).functions()
     .filterRole(Role.HTTPHandler).setTestVisibility(TestVisibility.Exclude)
+let auth = functions().filterRole(Role.AuthCheck)
 assertNotEmpty(handlers)
-// Handlers a pull request adds or changes carry a doc comment.
-assertSubset(handlers.filterChanged(), handlers.filterHasDocComment())
+assertNotEmpty(auth)
+// Handlers a pull request adds or changes reach an auth check.
+assertEmpty(handlers.filterChanged().filterNotIn(auth.callChainUp()).filterNotIn(auth))
 ```
 
-Starting from `files()….functions()` drops closures, which a role often tags
-and which can't carry a doc comment. Without a diff — on main, in `run_check` —
-`filterChanged()` is empty and the rule passes vacuously; validate the operand
-without it (`assertSubset(handlers, handlers.filterHasDocComment())` shows the
-existing debt) and use `severity: warning` so edits to old code nudge rather
-than block.
+Without a diff — on main, in `run_check` — `filterChanged()` is empty and the
+rule passes without checking anything; validate the operand without it
+(`assertEmpty(handlers.filterNotIn(auth.callChainUp()).filterNotIn(auth))`
+shows the existing debt) and use `severity: warning` so edits to old code
+nudge rather than block. A bar of form, such as a doc comment on every
+exported function, is a linter's job, not a check's.
 
 ## Data-store gateway: only one module touches a table
 
@@ -300,15 +321,11 @@ The bracket never crosses the enclosing function's return, so a transaction
 opened in one function and committed in another is not covered. Confirm each
 operand is non-empty first; this shape depends heavily on your names.
 
-## Existence and naming
+## Existence
 
-```typescript
-// Every Go source file name is snake_case: no capitals, no hyphens.
-assertEmpty(files().filterInPackage(packages().filterName("api")).filterName("{*[A-Z]*,*-*}.go"))
-```
-
+File naming and placement are a linter's or a CI script's job, not a check's.
 `FileStream` has no `filterInPackageWithName`; go through
-`filterInPackage(packages()...)`.
+`filterInPackage(packages()...)` when a rule needs files.
 
 Counting rules use the boolean `assert`, which can't name offenders — prefer a
 set assertion when one fits:

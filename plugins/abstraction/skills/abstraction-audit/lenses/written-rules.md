@@ -44,9 +44,10 @@ that grep or run a script; and pre-commit hooks.
 
 - **List rule registers first.** A directory with one file per rule is the
   team's own index of rules.
-- **Read the header comment, not the body.** It usually gives the rule, the
-  incident behind it and the allow-list, which become your operands. A long
-  script often lists all its checks in its header.
+- **Read the header comment, not the whole body.** It usually gives the rule,
+  the incident behind it and the allow-list, which become your operands. A
+  long script often lists all its checks in its header. Grep the body for the
+  paths, patterns and baseline it checks; they decide the gap.
 - **Name the gap**, as [candidate.md](../candidate.md#gaps) describes.
 - **Record each guard's baseline**, because it decides how much the guard
   enforces:
@@ -60,10 +61,12 @@ that grep or run a script; and pre-commit hooks.
 
 ### Lint and architecture tools
 
-Import and boundary rules in linters and architecture tests, such as ESLint's
-restricted imports, import-linter, depguard or ArchUnit, check imports, not
-calls, and only the import forms and directories they're configured for. Check also how CI runs them: a lint step with
-`--quiet` hides every warning-level rule. When a tool enforces a rule soundly,
+Import and boundary rules in linters, such as ESLint's restricted imports,
+import-linter or depguard, check imports, not calls, and only the import
+forms and directories they're configured for. Architecture tests that read
+compiled code, such as ArchUnit, check calls too, but only in the packages
+they scan. Check also how CI runs them: a warning-level rule fails nothing
+unless the step fails on warnings. When a tool enforces a rule soundly,
 record it as handled.
 
 ### Runtime enforcement

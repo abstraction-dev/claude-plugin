@@ -46,7 +46,9 @@ from `list_workspaces` (a UUID), found by the workspace's `Name`.
 
 1. **State the requirement.** One plain sentence in the team's words that
    names the sets it relates: "Only `lib/posting` calls the engine's posting
-   functions". Most rules are one of: *these must be empty*, *these must be a
+   functions". A requirement that names one function on each side ("`Pick`
+   never reads `Inflight`", "`Prewarm` never records a use") is a test, not a
+   check; see [Choosing the tool](#choosing-the-tool). Most rules are one of: *these must be empty*, *these must be a
    subset of those*, *nothing in scope X may call Y*, *everything in scope X
    must call Y*. If it isn't one, see [Choosing the tool](#choosing-the-tool).
 2. **Look for an existing rule.** Read any `.abstraction/checks/` files in the
@@ -80,10 +82,35 @@ from `list_workspaces` (a UUID), found by the workspace's `Name`.
 | Judgement a reviewer applies by reading the change ("error messages are actionable") | An [agent step](#agent-steps) |
 | Text inside code — SQL statements, URLs, literals | An agent step, or a linter or grep in CI |
 | Imports, or calls to runtime globals the analysis doesn't trace | A linter rule (e.g. ESLint `no-restricted-imports` / `no-restricted-globals`) |
-| Repository layout — file naming, "every X file needs a matching Y file" | A script in CI. Non-code files are indexed, but pairing one file with another needs path logic AQL doesn't have |
+| Repository layout — file naming, folder placement, "every X file needs a matching Y file" | A script in CI or a test that reads the tree. Non-code files are indexed, but pairing one file with another needs path logic AQL doesn't have |
+| An idiom of one language that holds line by line — every `Lock` has an `Unlock`, no deprecated identifier, no import cycle, exported names are documented | A linter rule, or a small lint script in CI |
+| One function's behaviour — it calls a helper, never reads a field, records or returns something, stays within a cost | A unit test of that function |
+| An outcome you can observe by running the code across components — scanning twice gives the same identity, a repeated report bills once | An integration test |
 | An obligation fulfilled across a service boundary (a worker returns usage, the backend bills it) | AQL can't follow data over RPC. Offer an allow-list check that fails when a new call site appears, so a person confirms it — see *Allow-list check* in the patterns — an agent step, or a runtime guard in code |
 
-`abstraction-aql` → *What AQL can't see* explains the last two rows. When a
+`abstraction-aql` → *What AQL can't see* explains the last row.
+
+**A check covers what a unit test can't express.** It states an invariant of
+the design: an architectural constraint such as a boundary or a gateway, or a
+higher-level constraint on a process, such as an obligation every entry point
+keeps or an order within a flow, expressed over the call graph or the control
+flow. Before writing one, ask:
+
+- Would a teammate call it a design rule, or a detail of how one function
+  works today?
+- Does it cover code not written yet, such as the next handler, the next
+  caller, the next package? A rule over one named function on each side covers
+  nothing new.
+- Would a test that runs the code say it better? A call-graph proxy ("`X`
+  calls `Y`") for a behaviour ("`X` bills once", "`X` labels every series")
+  passes when the behaviour breaks another way, and fails on a harmless
+  refactor.
+
+When the rule is about one function, write the test. When it stands for a
+design rule, state that rule over the set it covers and check it. When there
+is none, ship no check: none is better than a forced one.
+
+When a
 check is not the right tool, say so and recommend the alternative — a check
 that proves nothing, or floods reviews with false positives, is worse than
 none. A rule can also split: AQL for the part it sees (component use, calls)
@@ -184,8 +211,9 @@ doesn't have it yet: an operand that is empty on main is expected. Validate the
 rest on main and let the pull request's own review be the proof.
 
 **Rules about changed code** (`filterChanged()`) and agent steps have no diff on
-main, so `run_check` passes them vacuously. Validate their operands without
-`filterChanged()`, and tell the user their first real test is a pull request.
+main, so `run_check` passes them without checking anything. Validate their
+operands without `filterChanged()`, and prove them on a branch as
+[Proving it can fail](#proving-it-can-fail) describes.
 
 ## Proving it can fail
 
@@ -207,6 +235,14 @@ A deliberate failure that passes means its filter matched nothing; fix the
 filter. If nothing anywhere calls the forbidden function, the rule can't be
 shown to fail — report it as unproven.
 
+**Agent steps and rules about changed code** need a diff to fail on. With the
+user's OK, push a throwaway branch that adds the check file and one small
+change breaking the rule, and pre-review it (`request_pr_review` with the
+branch). Nothing is posted to GitHub, and it costs one review of a small
+diff. The step should report the change; delete the branch afterwards. When
+the user declines, or pre-review isn't enabled for the workspace, report the
+step as untested until its first pull request.
+
 ## Deciding how it lands
 
 A rule that passes on main lands at `fail`. Most rules don't pass yet: the
@@ -216,7 +252,7 @@ and recommend one of these, asking as [How to ask](#how-to-ask) describes:
 | Option | When | How |
 |---|---|---|
 | **Fix first** | A few violations, each a small, mechanical change: swap a call for the sanctioned one, move an import | Propose the exact change for each one. With the user's OK, make it in a small pull request of its own, or in the check's pull request if the repository's rules allow that. The check then lands at `fail`. |
-| **Ratchet** | Many violations, or fixes that need design work | List today's violations by name as exemptions in the query, each with a `//` comment, and say the list may only shrink. The check fails on any new violation. This is stricter than a count baseline, because a new violation can't take the place of a fixed one. |
+| **Ratchet** | Many violations, or fixes that need design work | List today's violations by name as exemptions in the query, each with a `//` comment, and say the list may only shrink. The check fails on any new violation outside the list, though a function or file on it can add more unnoticed. Unlike a count baseline, fixing one violation doesn't make room for a new one elsewhere. |
 | **Report only** | The rule itself is still being discussed | `warning` severity reports without failing pull requests; `info` only records. |
 
 Mixing them is often right: fix the easy ones and put the rest in a ratchet.
@@ -355,16 +391,16 @@ call `create_check` with the definition you validated with `run_check`:
 
 ```json
 {"workspace": "<slug>",
- "name": "API handlers are documented",
+ "name": "API handlers reach an auth check",
  "filter_paths": ["api/**"],
  "filter_function_roles": ["http_handler"],
  "check_steps": [{
-   "name": "changed-handlers-have-doc-comment",
+   "name": "changed-handlers-reach-auth",
    "check_type": "aql",
    "severity": "warning",
    "runs_on": "diff_review",
-   "comment": "HTTP handlers a pull request adds or changes carry a doc comment.",
-   "settings_json": {"query": "let handlers = files().filterInPackage(packages().filterName(\"api\")).functions().filterRole(Role.HTTPHandler)\nassertNotEmpty(handlers)\nassertSubset(handlers.filterChanged(), handlers.filterHasDocComment())"}}]}
+   "comment": "HTTP handlers a pull request adds or changes reach an auth check.",
+   "settings_json": {"query": "let handlers = files().filterInPackage(packages().filterName(\"api\")).functions().filterRole(Role.HTTPHandler)\nlet auth = functions().filterRole(Role.AuthCheck)\nassertNotEmpty(handlers)\nassertNotEmpty(auth)\nassertEmpty(handlers.filterChanged().filterNotIn(auth.callChainUp()).filterNotIn(auth))"}}]}
 ```
 
 - Writing and running workspace checks (`create_check`, `update_check`,
@@ -397,18 +433,18 @@ the rule needs more, and tell the user what it costs.
           message: Review the changed HTTP handlers for fail-open auth paths and unvalidated input.
 ```
 
-Models: `claude-fable-5`, `claude-opus-5-5`, `claude-sonnet-5-5`, `gpt-6.1-sol`,
+Models: `claude-fable-5`, `claude-opus-5-5`, `claude-sonnet-5-5`, `gpt-6.2-sol`,
 `gpt-6-luna`; efforts `low`, `medium`, `high`, `max`.
 
 Write the message as a reviewer's brief: what to flag, what not to flag, and
 whether test code is in scope — the agent has no `setTestVisibility`.
 
-An agent step can't be validated before the pull request. `run_check` runs it
-— a real, billed model call — but with no diff, so a step about changed code
-passes vacuously; that SUCCESS proves nothing, and you can't make it fail on
-purpose. Check the current code yourself instead (read or grep for what the
-step would flag), and tell the user the step gets its first real test on the
-pull request.
+An agent step can't be validated on main. `run_check` runs it — a real,
+billed model call — but with no diff, so a step about changed code passes
+without checking anything; that SUCCESS proves nothing. Check the current
+code yourself instead (read or grep for what the step would flag), and prove
+the step on a branch as [Proving it can fail](#proving-it-can-fail)
+describes.
 
 ## Reporting back
 
